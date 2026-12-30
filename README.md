@@ -13,9 +13,9 @@ https://github.com/user-attachments/assets/07a27993-7c2f-4e13-b523-85a0049a5e70
 
 - **Game mode.** One click, and background programs close while you play.
 - **Numbers over your game:** FPS, graphics card, processor and memory.
-- **One button for wallpapers and screenshots,** with screenshots you can drag into any app.
+- **One button for wallpapers and screenshots,** with screenshots you can drag into any app.We all hate pressing the add files icon ik. lets not pretend.
 - **The app that uses your internet the most** is shown right on the bar.
-- **Your colours and your Start button.**
+- **Bigger pool of colours and your Start button.**
 - **Smaller and calmer.** AI limits, GitHub activity and screen time are taken out.
 - **A normal setup** that installs, updates and keeps your settings.
 - **Works with Bob,** a voice assistant, if you want him.
