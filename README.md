@@ -1,5 +1,5 @@
 <h1 align="center">Smooth Bocchita Edition</h1>
-<p align="center">A floating glass bar that takes the place of the Windows taskbar, made for people who play games.</p>
+<p align="center">A floating glass bar that takes the place of the Windows taskbar</p>
 
 <p align="center"><b><a href="https://github.com/bocchitaa/Smooth-Bocchita-Edition/releases/download/bocchita-v1/Smooth.Bocchita.Edition.Setup.exe">Download the setup</a></b> · <a href="https://github.com/bocchitaa/Smooth-Bocchita-Edition/releases/tag/bocchita-v1">Release</a> · <a href="https://github.com/bocchitaa/Smooth-Bocchita-Edition/releases/download/bocchita-v1/Smooth.demo.mp4">Watch the video</a> · <a href="CHANGES-BOCCHITA.md">What changed</a></p>
 
