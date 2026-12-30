@@ -51,13 +51,20 @@ pub struct Sampler {
 fn ft(t: FILETIME) -> u64 {
     (t.dwHighDateTime as u64) << 32 | t.dwLowDateTime as u64
 }
-fn cpu_times() -> (u64, u64) {
+pub(crate) fn cpu_times() -> (u64, u64) {
     let (mut i, mut k, mut u) = Default::default();
     unsafe {
         let _ = GetSystemTimes(Some(&mut i), Some(&mut k), Some(&mut u));
     }
     // Kernel time includes idle time.
     (ft(i), ft(k) + ft(u))
+}
+
+/// Bytes of memory in use.
+pub(crate) fn memory_used() -> Option<u64> {
+    let mut m = MEMORYSTATUSEX { dwLength: size_of::<MEMORYSTATUSEX>() as u32, ..Default::default() };
+    unsafe { GlobalMemoryStatusEx(&mut m) }.ok()?;
+    Some(m.ullTotalPhys - m.ullAvailPhys)
 }
 
 impl Sampler {

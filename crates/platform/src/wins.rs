@@ -157,6 +157,10 @@ impl Lister {
     }
 }
 
+/// Is this the list of windows and desktops of Windows, the one of Win+Tab?
+pub fn task_view(h: isize) -> bool {
+    h != 0 && matches!(class(hwnd(h)).as_str(), "XamlExplorerHostIslandWindow" | "MultitaskingViewFrame")
+}
 pub fn foreground() -> isize {
     unsafe { id(GetForegroundWindow()) }
 }

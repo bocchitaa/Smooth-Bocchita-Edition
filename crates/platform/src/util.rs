@@ -117,32 +117,6 @@ pub fn reg_delete(root: HKEY, path: &str, name: &str) {
     }
 }
 
-/// Tell Reze, the voice assistant, to stop at once and sleep. Does nothing when she is not running.
-pub fn reze_sleep() {
-    use windows::Win32::System::Threading::{OpenEventW, SetEvent, EVENT_MODIFY_STATE};
-    unsafe {
-        if let Ok(bell) = OpenEventW(EVENT_MODIFY_STATE, false, windows::core::w!("Reze sleep now")) {
-            let _ = SetEvent(bell);
-            let _ = windows::Win32::Foundation::CloseHandle(bell);
-        }
-    }
-}
-#[test]
-fn the_button_reaches_reze() {
-    use windows::Win32::System::Threading::{CreateEventW, WaitForSingleObject};
-    let bell = unsafe { CreateEventW(None, false, false, windows::core::w!("Reze sleep now")) }.unwrap();
-    // She may be running and hear it first, so only a bell of our own can be checked.
-    if unsafe { windows::Win32::Foundation::GetLastError() } != windows::Win32::Foundation::ERROR_ALREADY_EXISTS {
-        reze_sleep();
-        assert_eq!(unsafe { WaitForSingleObject(bell, 1000) }, windows::Win32::Foundation::WAIT_OBJECT_0);
-    }
-}
-/// Her picture, where she lives.
-pub fn reze_icon() -> Option<String> {
-    let p = std::path::PathBuf::from(std::env::var_os("USERPROFILE")?).join(r"Documents\Reze\reze\ui\rezilon-face.png");
-    p.exists().then(|| p.to_string_lossy().into_owned())
-}
-
 /// Removes a key and everything in it.
 pub fn reg_delete_tree(root: HKEY, path: &str) {
     unsafe {
@@ -259,6 +233,11 @@ pub fn run(target: &str, args: &str, admin: bool) -> bool {
         let r = ShellExecuteW(None, if admin { w!("runas") } else { w!("open") }, &HSTRING::from(target), &HSTRING::from(args), &HSTRING::from(dir), SW_SHOWNORMAL);
         r.0 as isize > 32
     }
+}
+/// Start a program that belongs in the background: small, and without taking the keyboard.
+pub fn start_quietly(target: &str, args: &str) {
+    let dir = std::path::Path::new(target).parent().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
+    unsafe { ShellExecuteW(None, w!("open"), &HSTRING::from(target), &HSTRING::from(args), &HSTRING::from(dir), SW_SHOWMINNOACTIVE) };
 }
 /// Open a file with the program that changes such files.
 pub fn edit(path: &str) -> bool {

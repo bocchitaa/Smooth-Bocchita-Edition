@@ -4,9 +4,8 @@ use crate::state::*;
 use crate::ui::*;
 use crate::{layout, views};
 use smooth_compose::{Bitmap, Gfx, Painter};
-use smooth_core::agents::{Agent, Phase};
 use smooth_core::color::{rgb, Color, Palette};
-use smooth_core::config::{Agents, Config, Island};
+use smooth_core::config::{Config, Island};
 use smooth_core::date::Date;
 use smooth_core::edit::TextBox;
 use smooth_core::feeds::{Sky, Town, Weather};
@@ -17,7 +16,6 @@ use smooth_core::removal::{Entry, Remove};
 use smooth_core::stash::{Picture, Sort, StashKind};
 use smooth_core::store::{OwnEvent, Todo};
 use smooth_core::tasks::Task;
-use smooth_core::usage::{Plan, Window};
 use smooth_core::{rect, Rect};
 use smooth_platform as os;
 use smooth_platform::image::Pixels;
@@ -175,7 +173,7 @@ fn pick(st: &mut State, name: &str) -> Option<Vec<What>> {
             }
             match name {
                 "tray-bar" => {
-                    st.cfg.bar.order.retain(|i| !matches!(i, Island::Wallpaper | Island::Github | Island::Ai));
+                    st.cfg.bar.order.retain(|i| !matches!(i, Island::Wallpaper));
                     st.tasks.retain(|t| matches!(t.id.as_str(), "Microsoft.Windows.Explorer" | "MSEdge" | "Notes"));
                     st.code = None;
                     return Some(vec![]);
@@ -213,14 +211,11 @@ fn pick(st: &mut State, name: &str) -> Option<Vec<What>> {
                 let soon = Instant::now() + Duration::from_secs(60);
                 match mode {
                     "toast" => st.toast = st.notes.first().map(|n| Toast { note: n.clone(), until: soon, to: To::Sender }),
-                    "agent" => st.agents = Some(vec![agent("Dark theme for the settings", Phase::Question)]),
-                    "agents" => st.agents = Some(vec![agent("Dark theme for the settings", Phase::Working), agent("Release notes", Phase::Working)]),
                     "code" => {}
                     "volume" => st.volume_until = Some(soon),
                     "timer" => st.timer = Some(Timer { total: 1500, ends: Instant::now() + Duration::from_secs(1112), paused: None, focus: true }),
                     _ => {}
                 }
-                st.cfg.alerts.agents = Agents::All;
                 if mode != "code" {
                     st.code = None;
                 }
@@ -381,10 +376,6 @@ fn new_version(newer: bool) -> Update {
     Update { release: Some(release), stage: Stage::Rest, looked: Some(Date::new(2026, 5, 14).at(16 * 60)) }
 }
 
-fn agent(title: &str, phase: Phase) -> Agent {
-    Agent { id: title.into(), title: title.into(), project: "Notes".into(), run: String::new(), phase }
-}
-
 fn glass(p: &mut Painter, st: &State, r: Rect, radius: f32) {
     for i in (1..=14).rev() {
         let g = i as f32 * 1.6;
@@ -480,15 +471,29 @@ fn paint(gfx: &Rc<Gfx>, st: &State, list: &[What], scale: f32) -> Result<(u32, u
 fn demo(dark: bool, wall: Option<&str>, accent: Option<Color>) -> State {
     let mut cfg = Config::default();
     cfg.general.name = "Ada".into();
-    cfg.bar.order = vec![Island::Wallpaper, Island::Github, Island::Cpu, Island::Memory, Island::Status, Island::Pill, Island::Apps, Island::Ai, Island::Disk];
-    if std::env::var_os("SMOOTH_REZE").is_some() {
-        cfg.bar.order = vec![Island::Reze, Island::Network, Island::Memory, Island::Cpu, Island::Status, Island::Pill, Island::Apps, Island::Desktop];
+    cfg.bar.order = vec![Island::Wallpaper, Island::Network, Island::Cpu, Island::Memory, Island::Status, Island::Pill, Island::Apps, Island::Disk];
+    if std::env::var_os("SMOOTH_OWN_BAR").is_some() {
+        // The bar this edition starts with, instead of one with a bit of everything.
+        cfg.bar.order = smooth_core::config::Bar::default().order;
+        cfg.bar.favourite = "Notes".into();
+    }
+    let var = |k: &str| std::env::var(k).ok().and_then(|v| v.parse::<usize>().ok());
+    if let Some(i) = var("SMOOTH_GAME_ICON") {
+        cfg.games.mode = true;
+        cfg.games.icon = smooth_core::config::GameIcon::ALL[i];
+    }
+    if let Some(i) = var("SMOOTH_START") {
+        cfg.look.start = smooth_core::config::StartMark::ALL[i];
     }
     cfg.weather.town = Some(Town { name: "Kraków".into(), region: "Małopolskie, Polska".into(), lat: 50.0, lon: 20.0 });
-    cfg.feeds.github = "ada".into();
     cfg.bar.hidden_apps = vec!["Hidden".into()];
     let mut st = State::new(cfg, os::util::SystemLook { dark, transparency: true, animations: true, h24: true, polish: false, accent: None });
+    st.more_accents = std::env::var_os("SMOOTH_MORE").is_some();
+    st.game_fill = if st.cfg.games.mode { 1.0 } else { 0.0 };
     let day = Date::new(2026, 5, 14);
+    if std::env::var_os("SMOOTH_NO_BOB").is_some() {
+        st.bob = os::bob::State::Missing;
+    }
     (st.now, st.day) = (day.at(16 * 60 + 29), day);
     st.user = "Ada Nowak".into();
     let picture = match wall {
@@ -613,13 +618,6 @@ fn demo(dark: bool, wall: Option<&str>, accent: Option<Color>) -> State {
         .iter()
         .map(|p| os::stats::Process { exe: format!(r"C:\Windows\{}.exe", p.0), cpu: p.1, memory: p.2 << 20 })
         .collect();
-    let used = |exe: &str, down, up| os::traffic::Use { exe: exe.into(), down, up };
-    st.users = os::traffic::Traffic::Programs(vec![
-        used(r"C:\Windows\explorer.exe", 1.2e6, 3.1e4),
-        used(r"C:\Windows\notepad.exe", 1.8e5, 6.0e4),
-        used("", 1.1e4, 900.0),
-        used(r"C:\Windows\regedit.exe", 300.0, 0.0),
-    ]);
     let utc = os::util::now();
     let note = |id, app: &str, aumid: &str, title: &str, body: &str, ago| os::notify::Note {
         id,
@@ -659,21 +657,15 @@ fn demo(dark: bool, wall: Option<&str>, accent: Option<Color>) -> State {
         hours: (0..24).map(|i| (((16 + i) % 24) as u8, 17.0 - i as f32 * 0.4, if i % 5 == 3 { Sky::Rain } else { Sky::Partly }, i as f32 * 7.0 % 60.0)).collect(),
         days: (0..7).map(|i| (day.add(i), 6.0 + i as f32, 15.0 + (i % 3) as f32 * 2.0, [Sky::Partly, Sky::Rain, Sky::Clear][i as usize % 3])).collect(),
     });
-    let win = |label: &str, used, left, length| Window { label: label.into(), used, resets_at: utc + left, length };
-    let plan = |id: &str, name: &str, maker: &str, windows, ago| Plan { id: id.into(), name: name.into(), maker: maker.into(), windows, seen: utc - ago, spare: 0 };
-    st.accounts = vec![
-        plan("claude", "Claude", "Claude", vec![win("", 58.0, 7200, 18000), win("", 34.0, 4 * 86400, 7 * 86400)], 0),
-        plan("codex", "Codex", "Codex", vec![win("", 81.0, 9000, 18000), win("", 61.0, 2 * 86400, 7 * 86400)], 4000),
-    ];
-    st.found = crate::jobs::Found { t3: Some(2), own: vec![] };
-    st.github = (0..200).map(|i| (day.add(i - 199), [0, 2, 1, 3, 4, 0, 1][(i * i) as usize % 7], (i * i) as u32 % 7 * 2)).map(|(d, l, n)| (d, l, if l == 0 { 0 } else { n.max(1) })).collect();
-    for d in 0..7 {
-        for (i, a) in ids.iter().enumerate().take(5) {
-            st.screen.add(day.add(-d), a, 900 * (5 - i as i64) + d * 700);
-        }
-    }
+    let used = |exe: &str, down, up| os::traffic::Use { exe: exe.into(), down, up };
+    st.users = os::traffic::Traffic::Programs(vec![
+        used(r"C:\Windows\explorer.exe", 1.2e6, 3.1e4),
+        used(r"C:\Windows\notepad.exe", 1.8e5, 6.0e4),
+        used("", 1.1e4, 900.0),
+        used(r"C:\Windows\regedit.exe", 300.0, 0.0),
+    ]);
     st.recent = vec![("notepad.exe".into(), r"C:\Windows\notepad.exe".into()), ("win.ini".into(), r"C:\Windows\win.ini".into())];
-    st.wallpapers = os::wallpaper::choices(12);
+    st.wallpapers = os::wallpaper::choices("", 12);
     st.towns = vec![];
     st
 }

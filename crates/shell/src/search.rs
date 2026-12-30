@@ -114,7 +114,7 @@ pub fn results(st: &State, query: &str) -> Vec<Hit> {
     if let Some((name, url)) = search::shortcut(q) {
         v.push(hit(&format!("{}: {}", name, words[1..].join(" ")), "", IconRef::Glyph(g::GLOBE), tr("Web"), Act::Url(url), 950));
     }
-    for a in &st.apps {
+    for a in st.apps_to_show() {
         if let Some(s) = search::score(q, &a.name) {
             // Something already open or pinned is more likely to be meant.
             let known = st.tasks.iter().any(|t| t.id == a.id) as i32 * 25;
@@ -141,7 +141,7 @@ pub fn results(st: &State, query: &str) -> Vec<Hit> {
             continue;
         }
         if let Some(s) = search::score(q, tr(name)).max(search::score(q, name)) {
-            v.push(hit(tr(name), smooth_core::APP, IconRef::Glyph(glyph), tr("Command"), act, s - 30));
+            v.push(hit(tr(name), smooth_core::NAME, IconRef::Glyph(glyph), tr("Command"), act, s - 30));
         }
     }
     for (name, url, glyph) in PAGES {
@@ -199,6 +199,15 @@ mod tests {
         assert_eq!(first("shut"), "Shut down");
         assert_eq!(first("how tall is the eiffel tower"), "how tall is the eiffel tower");
         assert!(results(&st, "  ").is_empty());
+    }
+    #[test]
+    fn windows_extras_are_hidden_until_wanted() {
+        let mut st = state();
+        st.apps[0].extra = true;
+        let there = |st: &State| results(st, "notep").iter().any(|h| h.title == "Notepad");
+        assert!(!there(&st));
+        st.cfg.search.windows_extras = true;
+        assert!(there(&st));
     }
     #[test]
     fn pinning_from_the_results_can_be_taken_back() {

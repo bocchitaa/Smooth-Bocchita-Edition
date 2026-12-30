@@ -1,227 +1,151 @@
-<p align="center"><img src="docs/images/banner.webp" width="100%" alt="The bar over three wallpapers: its glass takes their colours while the pill shows music, a message and the volume"></p>
-<h1 align="center">Smooth, Balbuties Edition</h1>
-<p align="center">A changed copy of <a href="https://github.com/fursonek/smooth">Smooth by fursonek</a>: a floating glass bar that takes the place of the Windows taskbar.</p>
+<p align="center"><a href="https://github.com/bocchitaa/Smooth-Bocchita-Edition/releases/download/bocchita-v1/Smooth.demo.mp4"><img src="docs/images/bocchita-demo.webp" width="100%" alt="Demo: Game mode, numbers over a game, wallpapers, screenshots, internet use and colours"></a></p>
+<h1 align="center">Smooth Bocchita Edition</h1>
+<p align="center">A floating glass bar that takes the place of the Windows taskbar, made for people who play games.</p>
 
-<p align="center"><b><a href="../../releases/latest/download/smooth.exe">Download smooth.exe</a></b> · <a href="../../releases">All releases</a></p>
+<p align="center"><b><a href="https://github.com/bocchitaa/Smooth-Bocchita-Edition/releases/download/bocchita-v1/Smooth.Bocchita.Edition.Setup.exe">Download the setup</a></b> · <a href="https://github.com/bocchitaa/Smooth-Bocchita-Edition/releases/tag/bocchita-v1">Release</a> · <a href="https://github.com/bocchitaa/Smooth-Bocchita-Edition/releases/download/bocchita-v1/Smooth.demo.mp4">Watch the video</a> · <a href="CHANGES-BOCCHITA.md">What changed</a></p>
 
-![Dark theme: quick settings, home panel and Start above the bar](docs/images/dark.jpg)
-
-> **This is not the original.** Smooth was made by [fursonek](https://github.com/fursonek/smooth) and its contributors. This edition is
-> changed and looked after by Balbuties. Please report problems with this edition here, not there. The pictures are from the original.
+> **This is not the original.** Smooth was made by [fursonek](https://github.com/fursonek/smooth) and its contributors. Balbuties changed it into the
+> [Balbuties Edition](https://github.com/balbuties/smooth-balbuties-edition), and this edition by [bocchitaa](https://github.com/bocchitaa) is built on that one.
+> It is a separate version: install one edition at a time.
 
 ## What is different here
 
-- **Panels stay where you put them.** Drag any island along the bar, to the very end if you like. Drop it on the middle row to put it back.
-- **See which apps use your internet.** Click the traffic island. Windows asks for permission once, and you sign out and in again.
-- **A Show desktop button** at the end of the bar.
-- **"Turn off Smooth"** in quick settings brings the Windows taskbar back.
-- Better Wi-Fi joining, an encrypted clipboard list that is off until you want it, and the missing icons on Windows 10.
+- **Game mode.** One click, and background programs close while you play.
+- **Numbers over your game:** FPS, graphics card, processor and memory.
+- **One button for wallpapers and screenshots,** with screenshots you can drag into any app.
+- **The app that uses your internet the most** is shown right on the bar.
+- **Your colours and your Start button.**
+- **Smaller and calmer.** AI limits, GitHub activity and screen time are taken out.
+- **A normal setup** that installs, updates and keeps your settings.
+- **Works with Bob,** a voice assistant, if you want him.
 
-The full list is in [CHANGES-BALBUTIES.md](CHANGES-BALBUTIES.md). Everything below describes Smooth itself, and is mostly by its original author.
+Each of these is explained below.
 
-> **Early software.** It replaces your taskbar while it runs. `smooth.exe --try` starts it next to the normal taskbar and changes nothing.
+## Game mode
 
-## Also here: Bocchita Edition
+![The settings open over a game, with the numbers in the corner](docs/images/bocchita-game-mode.jpg)
 
-A separate version by [bocchitaa](https://github.com/bocchitaa), built on this one and made for people who play games.
-**[Download the setup](../../releases/download/bocchita-v1/Smooth.Bocchita.Edition.Setup.exe)** · **[Watch the video](../../releases/download/bocchita-v1/Smooth.demo.mp4)** · **[Read all about it](../../tree/bocchita-edition)**
+Click the game pad on the bar before you play. When a full-screen game starts, every program that only waits in the background closes. After the
+game they come back, and a small note says how much memory was free for the game.
 
-- **Game mode:** one click, and background programs close while you play.
-- **FPS, graphics card, processor and memory** over your game, each with its own switch.
-- **One button for wallpapers and screenshots,** more colours, and four Start buttons.
+| | |
+|---|---|
+| **Closes** | programs without an open window: browsers and chats that hide in the background, Phone Link, Widgets, updaters |
+| **Always stays** | anything with a window, Windows itself, game launchers, voice chat, antivirus and VPN, drivers and fan control, recording, cloud copies, downloads, command line programs, and whatever plays a sound or uses the microphone |
+| **You decide** | *Settings → General → Game mode → Always stays open* shows what would close right now. Click *Keep open* next to anything you want to keep |
 
-Install one edition at a time.
+- Programs are asked to close and may refuse. Only Edge, Widgets and a few helpers that do not listen are ended.
+- It happens once, when the game starts. What you open later stays open.
+- `msedgewebview2`, which the search of Windows keeps ready, is gone too. For that, the search of Windows is paused until the game ends. The search of Smooth keeps working.
+- While a chat program is closed, its messages do not reach you.
+- If Smooth is cut off in the middle of a game, its next start brings everything back.
+- The button can be a game pad, a memory stick or an arcade box.
 
-## What it does
+## Numbers over your game
 
-**The bar** has one island per thing: apps, date and weather, memory, processor, disks, network, AI plan limits, GitHub
-activity, screen time, wallpaper. Drag islands and apps to reorder them. Icons grow under the pointer, windows show live
-previews that can be dragged to where the window should go, a program that wants you turns amber. It appears on every
-screen, at the bottom or at the top, in the middle except for the islands you moved. It can hide by itself, always or only
-while a window reaches it: touch the edge of the screen and it comes out from under the pointer, spreading to both
-sides.
+![FPS, graphics card, memory and processor in the corner of a game](docs/images/bocchita-numbers.jpg)
 
-Hover over a player on the bar to play, pause or skip tracks from its window preview. Smooth shows the controls the
-player offers to Windows when it can match the app to a single media session. Turn off *Settings → Home panel → Music*
-to hide these controls.
+Game mode and the numbers are two separate things. Use one, both or neither.
 
-**It answers to the touch.** Icons give way when pressed and hop when they open something, until its window is there. Buttons
-light up from the point of the click, islands rise to meet the pointer. There is a calm style without the bounces, and
-three speeds.
+| | |
+|---|---|
+| FPS | frames per second that reach your main screen, so never above its refresh rate |
+| GPU | temperature and load of the graphics card |
+| MEM | memory the graphics card uses |
+| CPU | temperature and load of the processor |
+| RAM | memory of the PC in use |
 
-**The pill** in the middle shows what matters now: the music with a live sound wave, a running timer, the next event, a
-notification, a volume change, a microphone or camera in use, a login code to copy. Click it and it becomes the home panel:
+- Every number has its own switch under *Settings → General → Numbers over games*.
+- Nothing is put into the game. The numbers are a small window on top of it, and clicks go through them.
+- They come up when the game has run for about 25 seconds, and at once when you switch back to it.
+- They cannot be seen over "exclusive" full screen. Choose *borderless* in the game.
+- What your PC does not tell is left out. The processor's temperature is only known with AMD graphics inside the processor.
 
-- player with seeking, timer and focus mode;
-- stash: the last things you copied, and files you dropped on the pill, ready to be dragged out again into any program;
-- to-do list, notifications, calendar. “Dentist at 3 pm tomorrow” is enough to add an event.
+## Wallpapers and screenshots in one button
 
-**What you copied** opens with <kbd>Win</kbd>+<kbd>V</kbd>: texts, links, colours, files, and pictures you can actually see.
-Type to search, arrows to choose, and <kbd>Enter</kbd> puts it right where you were typing. What you use often can be kept for good.
+![A screenshot is dragged from the panel into a chat](docs/images/bocchita-screenshots.jpg)
 
-**A screenshot** flies into the pill and waits there for a few seconds. Drag it straight into a chat or a folder, or point at it for a
-closer look and draw on it. If you do nothing, it goes away by itself, and is in the list if you need it later.
+The button shows your current wallpaper. Click it to choose another one, or to see your latest screenshots. Drag a screenshot straight into a chat, or
+click it to copy it. Turn the button on under *Settings → Bar → Wallpaper*.
 
-![The clipboard list and a screenshot in the pill](docs/images/clipboard.jpg)
+You can also drop a file on any app of the bar to paste it there.
 
-**Start and search** open with the Windows key: apps, Steam games, settings, files, sums, a few words with a meaning
-of their own (`timer 10`, `yt lo-fi`, `gh rust`), and the web. A right click on an app pins it, runs it as administrator, shows where
-its file is, or uninstalls it.
+## Who uses your internet
 
-**Alt+Tab** shows live windows. Type to filter, press a number to jump, Delete to close.
+![The network panel lists the apps that use the most](docs/images/bocchita-network.jpg)
 
-**AI plan limits** of all your accounts are one small mark on the bar, a ring for each that empties as the plan is used,
-quiet until little is left. A click shows how much of every limit is left, when it starts over, and whether it will last at
-this pace. The numbers come from what other programs keep on your computer: [T3 Code](https://github.com/pingdotgg/t3code)
-(every account you use in it), Claude Code, Codex, or [any file or address of your own](#limits-from-anywhere).
+The bar names the app that uses your connection the most. A click shows the first six with their speeds. No administrator rights are needed.
 
-**Agents.** If you let several of them work in T3 Code, the pill can tell you when one is done, has a question or needs your
-permission, and a click opens that thread. Off until you switch it on under *Notifications*.
+## Your colours, your Start button
 
-**Quick settings** hold Wi-Fi, Bluetooth, sound output, a volume for every app, brightness (external monitors too), power
-mode, colour picker, night light, and the icons other programs keep in the notification area.
+![The bar in another colour with another Start button](docs/images/bocchita-colours.jpg)
 
-![Light theme: weather, home panel and Start](docs/images/light.jpg)
+Colours follow your wallpaper, or you choose one of 16, or type any colour code. The Start button can be four dots, a flower, a split flower or bricks.
 
-Colours follow the wallpaper. There is a dark and a light theme, English and Polish, keyboard control everywhere, names
-and values for screen readers, and no movement when Windows is told to show no animations.
+## Everything else Smooth can do
+
+This comes from the original by fursonek and from the Balbuties Edition:
+
+- **The pill** in the middle shows what matters now: music, a timer, the next event, notifications, the volume, a login code to copy. Click it for the home panel with player, to-do list and calendar.
+- **Start and search** with the Windows key: apps, games, settings, files, sums and the web. Windows extras that few people look for are left out, and a setting brings them back.
+- **What you copied** with <kbd>Win</kbd>+<kbd>V</kbd>: texts, links, colours, files and pictures. Off until you switch it on, and the list is encrypted.
+- **Alt+Tab** with live windows, and **quick settings** for Wi-Fi, Bluetooth, sound for every app, brightness and more.
+- **Move things where you want them:** drag islands and apps along the bar. There is a Show desktop button too.
+- Dark and light theme, English and Polish, keyboard control everywhere.
 
 | Keys | |
 |---|---|
 | <kbd>Win</kbd> | Start and search |
-| <kbd>Win</kbd>+<kbd>1</kbd>…<kbd>9</kbd> | that app on the bar; with <kbd>Shift</kbd> a new window |
+| <kbd>Win</kbd>+<kbd>1</kbd>…<kbd>9</kbd> | that app on the bar |
 | <kbd>Win</kbd>+<kbd>A</kbd> | quick settings |
-| <kbd>Win</kbd>+<kbd>B</kbd> | focus the first notification-area icon in quick settings. Use the arrows to choose one and <kbd>Shift</kbd>+<kbd>F10</kbd> or the Menu key to open its menu |
-| <kbd>Win</kbd>+<kbd>V</kbd> | what you copied; <kbd>Ctrl</kbd>+<kbd>Enter</kbd> copies it without pasting, <kbd>Ctrl</kbd>+<kbd>P</kbd> keeps it, <kbd>Ctrl</kbd>+<kbd>Tab</kbd> shows only pictures, texts or files |
+| <kbd>Win</kbd>+<kbd>V</kbd> | what you copied |
 | <kbd>Alt</kbd>+<kbd>Tab</kbd> | windows |
-| middle click on an app | new window by default. Turn on *Settings → Bar → Apps → Middle-click to close an app* to close all its windows instead |
-| drag a window's preview | move the window there, also to another screen; <kbd>Esc</kbd> puts it back |
-| right click | menu; <kbd>Shift</kbd>+right click on a notification-area icon to pin it, unpin it or end its program |
 
 Each of these can be handed back to Windows in the settings.
 
-Turn on *Settings → Bar → Floating panels* to open Start, search, quick settings and other panels above the bar without moving its icons.
-If the bar is at the top, panels open below it. Turn the switch off to let the islands expand again.
+## Getting it
 
-To show the bar on the main monitor alone, turn off *Settings → Bar → On every screen*. With a bar on every screen, *Open apps* below it chooses
-whether each shows all open apps or only those with a window on that screen.
+1. Download **Smooth Bocchita Edition Setup.exe** from the [release](https://github.com/bocchitaa/Smooth-Bocchita-Edition/releases/tag/bocchita-v1) and open it.
+2. Windows may say "Windows protected your PC", because the file is not signed: **More info**, then **Run anyway**.
+3. Your taskbar gives way to the bar. That is all.
 
-To keep a notification-area icon on the bar, open quick settings and choose *Pin icons* beside *In the background*.
-You can also use *Settings → Bar → Tray icons*. Pinned icons appear together while their apps are running.
-Drag the group to move it. When space runs out, select the count to see the rest in quick settings.
+It is made for Windows 11 (64-bit). It should also run on Windows 10, where the glass looks simpler, but that has not been tried.
+
+An older Smooth, also the Balbuties Edition, is replaced and your settings stay. To update, run a newer setup. It does not look for updates by itself.
+
+**To remove it:** *Windows Settings → Apps → Installed apps → Smooth Bocchita Edition → Uninstall*. Your Windows taskbar comes back.
+
+To build it yourself, get [Rust](https://rustup.rs) and the Visual Studio C++ build tools, and run `cargo build --release`.
 
 ## Your taskbar always comes back
 
-Replacing a part of the system is only acceptable if it can never leave you without one.
-
 - What the taskbar was like is written down **before** it is hidden.
-- A second, tiny process waits for the first. When Smooth quits, crashes or is killed, even together with its process tree, that one
-  puts the taskbar back. After a crash it also starts Smooth again, unless it had been running for less than a minute.
-- No system file is touched, nothing is injected into other programs, no administrator rights are needed, except once if you want to see which apps use the internet.
-- If all else fails: `smooth --restore`.
-
-## Getting it
-
-Download `smooth.exe` from the [latest release](../../releases/latest). It is one file:
-
-```
-smooth.exe --try        beside the Windows taskbar, no keys taken
-smooth.exe              the real thing
-smooth.exe --install    copies it to your programs, with a shortcut
-```
-
-The file is not signed, so Windows may warn about it the first time. To build it yourself, get [Rust](https://rustup.rs) and the
-Visual Studio C++ build tools, and run `cargo build --release`; the program is then in `target\release`.
-
-`--quit` ends it, and `--uninstall` (or *Installed apps* in Windows) removes it. Settings, to-dos and the rest live in
-`%LOCALAPPDATA%\Smooth`; `config.toml` can be edited by hand.
-
-Made for Windows 11 on x64; this edition has been tested on build 26300. It should also run on Windows 10, where the glass looks simpler, but this edition
-has not been tried there.
-
-**Updates:** this edition does not update itself. Look at the [releases](../../releases) for a new one.
-
-## What it costs
-
-Measured by the original author, with the original 0.5.0:
-
-Release build, Ryzen 7 9800X3D, Radeon RX 7900 XTX, Windows 11 build 26300, December 2026:
-
-| | |
-|---|---|
-| Program file | 3.6 MB, nothing beside it |
-| From starting it to seeing the bar | 120–150 ms |
-| Private memory, one 1080p screen | 25 MB; 36 MB after Start has shown its apps |
-| Private memory, three screens | 37 MB |
-| Processor while nothing is touched | 0.4–0.9 % of one core (of sixteen), with the memory, processor and disk islands on |
-| The guard process | under 1 MB |
-
-The interface sleeps between events, and the compositor moves things at the refresh rate of each screen without it. Processor
-time at rest comes from reading the load for the islands every two seconds, and from the sound wave while music plays.
+- A second, tiny process waits next to Smooth. If Smooth quits or crashes, it puts the Windows taskbar back. That is why you see two of them in Task Manager.
+- No system file is touched, and nothing is injected into other programs.
+- If all else fails: <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Esc</kbd>, *Run new task*, and start `SmoothBocchitaEdition.exe --restore`.
 
 ## Privacy
 
-There is no telemetry and no account. One thing is on from the start, and can be switched off under *Settings → About*: a few times a
-day Smooth asks GitHub whether there is a new version. GitHub sees what it sees of every visitor, an address and the name of the program. Everything
-else talks to the network only once you switch it on:
+There is no account and no telemetry, and it does not look for updates unless you switch that on. Only what you turn on yourself uses the internet: the
+weather (your town, to [Open-Meteo](https://open-meteo.com)) and calendars (the addresses you add). What you copy stays on your computer.
 
-| | |
-|---|---|
-| New versions | nothing about you or your computer, to [GitHub](https://github.com/fursonek/smooth/releases) |
-| Weather | what you type to find your town, then its coordinates, to [Open-Meteo](https://open-meteo.com) |
-| GitHub activity | your public contributions page, once you enter a user name |
-| Calendars | the `.ics` addresses you add |
-| AI plan limits | the `https://` addresses you add, if any |
+## Bob, if you want him
 
-Login codes are found by looking at notifications on your computer, and stay there. The clipboard list, pictures included, is
-a folder on your computer and nothing else. It can be switched off, and leaves out what password managers mark as private. AI plan limits come from files T3 Code and Codex keep on your computer and from the
-status line of Claude Code, which you can connect in the settings; Smooth never signs in anywhere for them. The pictures of
-people in notifications come from the list of notifications Windows keeps.
-
-## Limits from anywhere
-
-*Settings → AI limits → Something else* takes the path of a JSON file or an `https://` address. Whatever can write this
-can put a limit on the bar:
-
-```json
-{
-  "name": "Budget",
-  "windows": [{ "label": "Tokens", "used": 40, "of": 200, "resets_at": "2027-02-01", "minutes": 43200 }]
-}
-```
-
-`used` is a percentage unless there is an `of`. `resets_at` is a date or Unix seconds, `minutes` is how long the limit runs; both
-may be left out. For several accounts, give a list of these, or `{"accounts": [...]}`. The file is read again every few minutes.
+[Bob](https://github.com/bocchitaa/The-Bob-project) is a voice assistant and a separate program. If both are installed, he gets a place on the bar.
+Without him nothing is missing, and Smooth shows nothing of him.
 
 ## Known limits
 
-- Virtual desktops and Win+Tab stay with Windows.
-- Night light and casting have no public interface, so those tiles open the page Windows has for them.
-- While a program that runs as administrator is in front, Windows keeps its keys from normal programs, so the Windows key and
-  Alt+Tab behave as usual there.
-- Some parts have only been tested with made-up data, because the computer they were written on does not have the hardware:
-  battery, laptop brightness, joining a Wi-Fi network.
-- Not tried at all: touch screens, input method editors, games in exclusive full screen, ARM64.
-
-## The code
-
-| | |
-|---|---|
-| [`crates/motion`](crates/motion) | springs that can be interrupted at any moment |
-| [`crates/shapes`](crates/shapes) | colours, palettes from a wallpaper, rectangles |
-| [`crates/compose`](crates/compose) | glass, shadows, text and springs on the Windows compositor |
-| [`crates/core`](crates/core) | everything decided without asking Windows; fully unit-tested |
-| [`crates/platform`](crates/platform) | windows, sound, media, notifications, network, taskbar |
-| [`crates/shell`](crates/shell) | the program |
-
-[docs/DESIGN.md](docs/DESIGN.md) explains how it works and why. [CONTRIBUTING.md](CONTRIBUTING.md) says how to change it.
-The film and the banner above are code too: see [`film`](film).
+- A game in exclusive full screen covers the numbers.
+- While a program that runs as administrator is in front, the Windows key and Alt+Tab behave as usual there.
+- It is young, so expect rough edges.
 
 ## Licence
 
-This edition is a modified version, changes © 2026 Balbuties, based on Smooth 0.5.0 by fursonek and the Smooth contributors. See [NOTICE.txt](NOTICE.txt).
+A modified version, changes © 2026 bocchita, based on Smooth 0.5.0 by fursonek and the Smooth contributors, and on the changes by Balbuties. See
+[NOTICE.txt](NOTICE.txt), [CHANGES-BOCCHITA.md](CHANGES-BOCCHITA.md) and [CHANGES-BALBUTIES.md](CHANGES-BALBUTIES.md).
 
-The program is free software under the [GNU GPL, version 3](LICENSE). `motion`, `shapes` and `compose` can be used in anything, under
-MIT or Apache 2.0. Weather data by [Open-Meteo](https://open-meteo.com), CC BY 4.0.
+The program is free software under the [GNU GPL, version 3](LICENSE). `motion`, `shapes` and `compose` can be used in anything, under MIT or Apache 2.0.
+Weather data by [Open-Meteo](https://open-meteo.com), CC BY 4.0. The mountain in the pictures: Mount Fuji by Marion & Christoph Aistleitner, CC0, Wikimedia Commons.
 
 Smooth is an independent project, not affiliated with or endorsed by Microsoft. Windows is a trademark of Microsoft.

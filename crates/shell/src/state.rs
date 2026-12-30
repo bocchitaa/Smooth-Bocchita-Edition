@@ -1,17 +1,15 @@
 //! Everything the interface can show, and everything it can ask for.
 use smooth_compose::Bitmap;
-use smooth_core::agents::{Agent, Phase};
 use smooth_core::color::{Color, Palette};
-use smooth_core::config::{Agents, AppsOn, Config, Island};
+use smooth_core::config::{AppsOn, Config, Island};
 use smooth_core::date::Date;
 use smooth_core::edit::TextBox;
 use smooth_core::feeds::{Town, Weather};
 use smooth_core::ics::Event;
 use smooth_core::release::{Release, Version};
 use smooth_core::stash::{Sort, Stash};
-use smooth_core::store::{OwnEvent, ScreenTime, Todo};
+use smooth_core::store::{OwnEvent, Todo};
 use smooth_core::tasks::Task;
-use smooth_core::usage::Plan;
 use smooth_platform as os;
 use smooth_platform::image::Pixels;
 use std::cell::RefCell;
@@ -66,10 +64,14 @@ pub enum Menu {
     File(String),
     Bar,
     Power,
+    Bob,
     Stash(u64),
     /// A program that may have nothing but its icon in the notification area.
     Tray(Option<u32>, String),
 }
+
+/// From here on what is dragged is not of the stash, but a picture of the screenshots panel, counted from here.
+pub const LOOSE: u64 = 1 << 62;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Page {
@@ -80,13 +82,13 @@ pub enum Page {
     Search,
     Alerts,
     Keys,
-    Ai,
+    Bob,
     Feeds,
     Privacy,
     About,
 }
 impl Page {
-    pub const ALL: [Page; 11] = [Page::General, Page::Look, Page::Bar, Page::Home, Page::Search, Page::Alerts, Page::Keys, Page::Ai, Page::Feeds, Page::Privacy, Page::About];
+    pub const ALL: [Page; 11] = [Page::General, Page::Look, Page::Bar, Page::Home, Page::Search, Page::Alerts, Page::Keys, Page::Bob, Page::Feeds, Page::Privacy, Page::About];
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -105,12 +107,13 @@ pub enum Field {
     Timer,
     WifiPassword,
     Town,
-    Github,
     Calendar,
-    /// A file or address with limits.
-    Limits,
     Name,
     Font,
+    /// A colour of one's own.
+    Accent,
+    /// Looks for the app next to the network traffic.
+    Favourite,
     Filter,
     /// The search in what was copied.
     Clips,
@@ -180,8 +183,6 @@ pub enum Act {
     TodoDone(usize),
     TodoDelete(usize),
     NoteOpen(u32),
-    /// Show a thread of T3 Code.
-    Agent(String),
     NoteDismiss(u32),
     NotesClear,
     CopyCode,
@@ -206,22 +207,38 @@ pub enum Act {
     Tray(usize),
     TrayMenu(usize),
     Wallpaper(String),
-    ScreenDay(i64),
+    WallpaperFolder,
     Url(String),
     Reveal(String),
     Copy(String),
     Town(Town),
     Set(Change),
     Autostart(bool),
-    ClaudeSetup,
     /// Ask for a new version now.
     LookForUpdate,
     Update,
     ColorPicker,
     ShowDesktop,
-    RezeSleep,
-    /// Ask Windows to let this user see which program uses the network.
+    /// Bob's window opens, or he is started.
+    Bob,
+    /// He listens for one command.
+    BobTalk,
+    /// Let Windows tell which programs use the network. It asks for permission.
     AllowTraffic,
+    /// A picture of the screenshots panel goes to the clipboard.
+    CopyShot(String),
+    BobStart,
+    /// Show all accents, or only the first ones.
+    MoreAccents,
+    /// Show the programs game mode closes, or only their names.
+    MoreStops,
+    /// Game mode on or off.
+    GameMode,
+    /// Look for programs that game mode could close.
+    LookBackground,
+    BobStop,
+    /// His own settings window.
+    BobSettings,
     Quit,
     RestartExplorer,
 }
@@ -270,8 +287,6 @@ pub struct Toast {
 pub enum To {
     /// Whoever sent it.
     Sender,
-    /// A thread of T3 Code.
-    Thread(String),
     Update,
 }
 
@@ -324,8 +339,6 @@ pub struct Shot {
 /// What the pill is showing while closed; the first that applies.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Pill {
-    /// Agents that wait or work, when there is nothing else to tell.
-    Agents,
     Volume,
     Toast,
     Shot,
@@ -345,6 +358,14 @@ pub struct State {
     /// Local time in seconds.
     pub now: i64,
     pub user: String,
+    /// The settings list each program game mode closes.
+    pub more_stops: bool,
+    /// The settings show every accent.
+    pub more_accents: bool,
+    /// How far the button of game mode is filled, 0–1.
+    pub game_fill: f32,
+    /// Programs game mode could close, with their memory; `None` until somebody looks.
+    pub background: Option<Vec<(String, u64)>>,
 
     pub apps: Vec<os::apps::App>,
     pub wins: Vec<os::wins::Win>,
@@ -378,14 +399,12 @@ pub struct State {
     pub cpu: VecDeque<f32>,
     pub traffic: VecDeque<(f32, f32)>,
     pub top: Vec<os::stats::Process>,
-    /// Who uses the network.
+    /// Who uses the network the most.
     pub users: os::traffic::Traffic,
 
     pub notes: Vec<os::notify::Note>,
     pub notes_denied: bool,
     pub toast: Option<Toast>,
-    /// The threads of T3 Code, once they are known.
-    pub agents: Option<Vec<Agent>>,
     pub code: Option<Code>,
     pub shot: Option<Shot>,
     pub volume_until: Option<Instant>,
@@ -397,13 +416,11 @@ pub struct State {
     pub own: Vec<OwnEvent>,
     pub todos: Vec<Todo>,
     pub stash: Stash,
-    pub screen: ScreenTime,
-    pub accounts: Vec<Plan>,
-    pub found: crate::jobs::Found,
-    pub github: Vec<(Date, u8, u32)>,
     pub update: Update,
     pub wallpaper: Option<Rc<Bitmap>>,
     pub wallpapers: Vec<String>,
+    /// Those are screenshots, to be dragged out, and not wallpapers.
+    pub shots: bool,
     pub recent: Vec<(String, String)>,
     pub timer: Option<Timer>,
 
@@ -419,14 +436,13 @@ pub struct State {
     pub sort: Sort,
     /// Which of them, in search, in that list and in the switcher.
     pub selected: usize,
-    pub screen_day: i64,
     pub wifi_ask: Option<String>,
     pub switch: Vec<isize>,
     pub monitor: isize,
     /// The main one of the screens with a bar.
     pub main: isize,
-    pub claude_ready: bool,
     pub autostart: bool,
+    pub bob: os::bob::State,
 }
 
 impl State {
@@ -440,13 +456,16 @@ impl State {
             accent,
             now,
             user: String::new(),
+            more_stops: false,
+            more_accents: false,
+            game_fill: 0.0,
+            background: None,
             apps: vec![],
             wins: vec![],
             owner: Default::default(),
             names: Default::default(),
             active: 0,
             attention: Default::default(),
-            agents: None,
             tasks: vec![],
             order: vec![],
             taskbar_pins: vec![],
@@ -483,13 +502,10 @@ impl State {
             own: vec![],
             todos: vec![],
             stash: Default::default(),
-            screen: Default::default(),
-            accounts: vec![],
-            found: Default::default(),
-            github: vec![],
             update: Update::default(),
             wallpaper: None,
             wallpapers: vec![],
+            shots: false,
             recent: vec![],
             timer: None,
             tab: Tab::Stash,
@@ -501,13 +517,12 @@ impl State {
             clips: vec![],
             sort: Sort::All,
             selected: 0,
-            screen_day: 0,
             wifi_ask: None,
             switch: vec![],
             monitor: 0,
             main: 0,
-            claude_ready: false,
             autostart: false,
+            bob: Default::default(),
         }
     }
     pub fn today(&self) -> Date {
@@ -550,6 +565,21 @@ impl State {
         let under = |a: &str| id.strip_prefix(a).is_some_and(|r| r.starts_with('.'));
         let app = self.apps.iter().find(|a| a.id == *id).or_else(|| self.apps.iter().filter(|a| under(&a.id)).max_by_key(|a| a.id.len()));
         app.or_else(|| self.apps.iter().find(|a| !name.is_empty() && a.name == *name)).map_or(id, |a| &a.id).clone()
+    }
+    /// The installed apps without the Windows extras, unless those are wanted.
+    pub fn apps_to_show(&self) -> impl Iterator<Item = &os::apps::App> {
+        self.apps.iter().filter(|a| self.cfg.search.windows_extras || !a.extra)
+    }
+    /// Installed apps with these words in their name, those that begin with them first.
+    pub fn matching_apps(&self, words: &str) -> Vec<&os::apps::App> {
+        let words = words.trim().to_lowercase();
+        if words.is_empty() {
+            return vec![];
+        }
+        let mut v: Vec<_> = self.apps_to_show().filter(|a| a.name.to_lowercase().contains(&words)).collect();
+        v.sort_by_key(|a| (!a.name.to_lowercase().starts_with(&words), a.name.to_lowercase()));
+        v.truncate(6);
+        v
     }
     pub fn app_name(&self, id: &str) -> String {
         if let Some(a) = self.app(id) {
@@ -604,31 +634,15 @@ impl State {
             Pill::Media
         } else if let Some(i) = self.next_event() {
             Pill::Next(i)
-        } else if !self.busy_agents().is_empty() {
-            Pill::Agents
         } else if self.track.is_some() {
             Pill::Media
         } else {
             Pill::Idle
         }
     }
-    /// T3 Code, if it is installed.
-    pub fn t3(&self) -> Option<&os::apps::App> {
-        self.apps.iter().find(|a| a.name.starts_with("T3 Code"))
-    }
-    /// The agents that wait for the user, or else those at work, if that is of interest.
-    pub fn busy_agents(&self) -> Vec<&Agent> {
-        let all = || self.agents.iter().flatten();
-        let waiting: Vec<_> = all().filter(|a| a.phase.waits()).collect();
-        if waiting.is_empty() && self.cfg.alerts.agents == Agents::All {
-            all().filter(|a| a.phase == Phase::Working).collect()
-        } else {
-            waiting
-        }
-    }
     /// Does a program want the user?
     pub fn alert(&self, t: &Task) -> bool {
-        t.windows.iter().any(|w| self.attention.contains(w)) || !t.windows.is_empty() && self.t3().is_some_and(|a| a.id == t.id) && self.agents.iter().flatten().any(|a| a.phase.waits())
+        t.windows.iter().any(|w| self.attention.contains(w))
     }
     /// An event starting within the hour.
     fn next_event(&self) -> Option<usize> {

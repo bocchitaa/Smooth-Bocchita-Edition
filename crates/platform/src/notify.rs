@@ -6,7 +6,7 @@ use std::collections::HashSet;
 use std::ffi::CStr;
 use std::path::Path;
 use std::sync::mpsc::{channel, RecvTimeoutError, Sender};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use windows::core::*;
 use windows::UI::Notifications::Management::*;
 use windows::UI::Notifications::*;
@@ -90,6 +90,15 @@ fn ask(n: &UserNotification) -> Result<Note> {
     })
 }
 
+/// The head of the index Windows keeps beside its list of notifications. A number in it grows with every change.
+fn changes() -> Option<[u8; 48]> {
+    use std::io::Read;
+    let base = std::env::var_os("LOCALAPPDATA")?;
+    let mut head = [0; 48];
+    std::fs::File::open(Path::new(&base).join(r"Microsoft\Windows\Notifications\wpndatabase.db-shm")).ok()?.read_exact(&mut head).ok()?;
+    Some(head)
+}
+
 pub fn start(post: Post<Event>) -> Sender<Cmd> {
     let (tx, rx) = channel();
     crate::util::thread("notifications", move || {
@@ -102,9 +111,10 @@ pub fn start(post: Post<Event>) -> Sender<Cmd> {
         // What there was at the last look, words or not.
         let (mut looked, mut late): (Vec<u32>, u32) = (vec![], 0);
         let mut seen: Option<HashSet<u32>> = None;
+        let (mut mark, mut asked) = (None, Instant::now());
         loop {
-            // The change event only works for packaged apps, so look every now and then.
-            // One look costs well under a millisecond when nothing changed.
+            // The change event only works for packaged apps, so look every now and then. Asking Windows for the list
+            // keeps it busy for some milliseconds, so that is only done when its own file has changed, or after a while.
             match rx.recv_timeout(Duration::from_millis(1500)) {
                 Ok(Cmd::Remove(id)) => {
                     let _ = l.RemoveNotification(id);
@@ -112,9 +122,17 @@ pub fn start(post: Post<Event>) -> Sender<Cmd> {
                 Ok(Cmd::Clear) => {
                     let _ = l.ClearNotifications();
                 }
-                Ok(Cmd::Look) | Err(RecvTimeoutError::Timeout) => {}
+                Ok(Cmd::Look) => {}
+                Err(RecvTimeoutError::Timeout) => {
+                    let now = changes();
+                    if now.is_some() && now == mark && late == 0 && seen.is_some() && asked.elapsed() < Duration::from_secs(60) {
+                        continue;
+                    }
+                }
                 Err(_) => break,
             }
+            // Before the list, so that nothing that comes meanwhile is missed.
+            (mark, asked) = (changes(), Instant::now());
             if !allowed(l.GetAccessStatus()) {
                 continue;
             }
@@ -147,4 +165,20 @@ pub fn start(post: Post<Event>) -> Sender<Cmd> {
         }
     });
     tx
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    #[ignore = "says for 16 seconds what comes and goes"]
+    fn what_comes_and_goes() {
+        let t = Instant::now();
+        let _cmd = start(std::sync::Arc::new(move |e| {
+            if let Event::All(v, new) = e {
+                println!("{:.1}s: {} there, {} new, ours {}", t.elapsed().as_secs_f32(), v.len(), new.len(), v.iter().filter(|n| n.title == "Smooth test").count());
+            }
+        }));
+        std::thread::sleep(Duration::from_secs(16));
+    }
 }

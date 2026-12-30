@@ -133,7 +133,7 @@ impl App {
                         self.grab = Grab::App(key, h);
                         self.drag_app(n, x);
                     }
-                    (Slot::Bar(i), None) if far > ISLAND_DRAG && self.shown.panel.is_none() => {
+                    (Slot::Bar(i), None) if far > ISLAND_DRAG && *i != Island::Pill && self.shown.panel.is_none() => {
                         let i = *i;
                         let place = *place;
                         self.hide_tip();
@@ -583,27 +583,14 @@ impl App {
     fn drag_island(&mut self, n: usize, i: Island, x: f32) {
         self.shown.held = Some((i, x));
         self.dirty |= topic::VIEW;
-        let s = &self.screens[n];
-        let widths: Vec<_> = s.bar.iter().map(|b| (b.0, b.1.rect.w)).collect();
-        let place = crate::layout::own_place(&self.st, s.ctx.w, &widths, i, x);
-        if let Some(p) = place {
-            if self.st.cfg.bar.places.get(&i) != Some(&p) {
-                self.set(|c| c.bar.places.extend([(i, p)]));
-            }
-            return;
-        }
-        // Back in the row, the first island of it to the right of the pointer comes after this one.
-        let places = &self.st.cfg.bar.places;
-        let next = s.bar.iter().filter(|b| b.0 != i && !places.contains_key(&b.0) && b.1.rect.cx() > x).min_by(|a, b| a.1.rect.x.total_cmp(&b.1.rect.x)).map(|b| b.0);
+        // The first island to the right of the pointer comes after it.
+        let next = self.screens[n].bar.iter().filter(|b| b.0 != i && b.1.rect.cx() > x).min_by(|a, b| a.1.rect.x.total_cmp(&b.1.rect.x)).map(|b| b.0);
         let mut order = self.st.cfg.bar.order.clone();
         order.retain(|o| *o != i);
         let at = next.and_then(|k| order.iter().position(|o| *o == k)).unwrap_or(order.len());
         order.insert(at, i);
-        if order != self.st.cfg.bar.order || places.contains_key(&i) {
-            self.set(|c| {
-                c.bar.places.remove(&i);
-                c.bar.order = order;
-            });
+        if order != self.st.cfg.bar.order {
+            self.set(|c| c.bar.order = order);
         }
     }
 
@@ -731,6 +718,7 @@ impl App {
                 self.dirty |= topic::SEARCH;
             }
             Field::Town => self.later(Tick::Towns, 350),
+            Field::Favourite => self.dirty |= topic::VIEW,
             Field::Filter => self.filter_switcher(),
             Field::Clips => self.first_clip(),
             _ => {}
@@ -980,6 +968,8 @@ impl App {
             }
         };
         match k {
+            // Win+Tab is showing: the key belongs to that.
+            Key::Win if wins::task_view(wins::foreground()) => {}
             Key::Win => {
                 if self.shown.panel.is_some() && !self.soft && self.panel() != Some(&What::Start) {
                     self.close(true)
@@ -1135,7 +1125,21 @@ impl App {
             Some((x, y)) => {
                 self.at_the_edge(n);
                 let (x, y) = self.screens[n].point(x, y);
-                let on_pill = matches!(self.screens[n].hit(&self.st, x, y), Some((Slot::Bar(Island::Pill), _)));
+                let hit = self.screens[n].hit(&self.st, x, y);
+                let on_pill = matches!(hit, Some((Slot::Bar(Island::Pill), _)));
+                let app = match hit {
+                    Some((slot @ Slot::Bar(Island::Apps | Island::Favourite), Some(p))) => {
+                        self.screens[n].spot(slot, p).and_then(|(s, _)| if let Act::App(id) = &s.act { Some(id.clone()) } else { None })
+                    }
+                    _ => None,
+                };
+                if app != self.over_app {
+                    self.cancel(Tick::Spring);
+                    if app.is_some() {
+                        self.after(Tick::Spring, 600);
+                    }
+                    self.over_app = app;
+                }
                 if on_pill && self.shown.panel.is_none() && self.st.cfg.home.stash {
                     (self.st.tab, self.st.day) = (Tab::Stash, self.st.today());
                     if let (m, Some(r)) = (self.screens[n].m.id, self.screens[n].island(Island::Pill)) {
@@ -1144,17 +1148,67 @@ impl App {
                 }
                 self.cancel(Tick::Unhover);
             }
-            None => self.after(Tick::Unhover, 350),
+            None => {
+                self.over_app = None;
+                self.cancel(Tick::Spring);
+                self.after(Tick::Unhover, 350)
+            }
         }
     }
     pub fn dropped(&mut self, _h: isize, files: Vec<String>, text: Option<String>) {
         use smooth_core::stash::StashKind;
+        self.cancel(Tick::Spring);
+        if let Some(id) = self.over_app.take() {
+            return self.put_into(&id, files, text);
+        }
         if !files.is_empty() {
             self.keep(StashKind::Files(files));
         } else if let Some(t) = text.filter(|t| !t.trim().is_empty()) {
             self.keep(StashKind::Text(t));
         }
         self.after(Tick::Unhover, 1200);
+    }
+    /// Held over an app for a while: its window comes forward, so that it can be dropped right where it belongs.
+    pub fn spring(&mut self) {
+        let Some(id) = &self.over_app else { return };
+        if let Some(h) = self.st.tasks.iter().find(|t| t.id == *id).and_then(|t| t.windows.first().copied()) {
+            wins::activate(h);
+        }
+    }
+    /// Dropped on an app: as if it was pasted there. An app that is not running is started with the files.
+    fn put_into(&mut self, id: &str, files: Vec<String>, text: Option<String>) {
+        use smooth_platform::{apps, clipboard};
+        let clip = match text.filter(|t| !t.trim().is_empty()) {
+            _ if !files.is_empty() => clipboard::Clip::Files(files.clone()),
+            Some(t) => clipboard::Clip::Text(t),
+            None => return,
+        };
+        let copied = clipboard::write(self.link_host(), &clip);
+        match self.st.tasks.iter().find(|t| t.id == id).and_then(|t| t.windows.first().copied()) {
+            Some(h) if copied => util::thread("put into", move || {
+                wins::activate(h);
+                for _ in 0..30 {
+                    std::thread::sleep(std::time::Duration::from_millis(50));
+                    if wins::root_owner(wins::foreground()) == wins::root_owner(h) && !keys::busy() {
+                        // A program that was minimised needs a moment before it has a cursor.
+                        std::thread::sleep(std::time::Duration::from_millis(180));
+                        // Still the right one? Nothing is ever pasted into another program.
+                        if wins::root_owner(wins::foreground()) == wins::root_owner(h) {
+                            keys::paste();
+                        }
+                        return;
+                    }
+                }
+            }),
+            Some(h) => wins::activate(h),
+            None => {
+                let id = id.to_string();
+                self.starts(&id);
+                util::thread("open with", move || {
+                    apps::open_with(&id, &files);
+                });
+            }
+        }
     }
     /// Asked for by a screen reader.
     pub fn asked(&mut self, h: isize, id: usize, what: Ask) {

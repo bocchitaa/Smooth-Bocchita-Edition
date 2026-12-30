@@ -189,15 +189,6 @@ impl App {
                 }
                 self.todos_changed();
             }
-            Act::Agent(id) => {
-                if self.st.toast.as_ref().is_some_and(|t| t.to == To::Thread(id.clone())) {
-                    self.st.toast = None;
-                    self.dirty |= topic::NOTES;
-                }
-                if let Some(link) = smooth_platform::agents::root().and_then(|r| smooth_platform::agents::link(&r, &id)) {
-                    self.act(Act::Url(link), at);
-                }
-            }
             Act::NoteOpen(id) => {
                 let note = self.st.notes.iter().find(|n| n.id == id).or(self.st.toast.as_ref().map(|t| &t.note)).cloned();
                 self.dismiss(id);
@@ -328,9 +319,9 @@ impl App {
             Act::Wallpaper(p) => util::thread("set wallpaper", move || {
                 wallpaper::set(&p);
             }),
-            Act::ScreenDay(d) => {
-                self.st.screen_day = d.clamp(-59, 0);
-                self.dirty |= topic::VIEW | topic::SCREEN;
+            Act::WallpaperFolder => {
+                self.close(false);
+                jobs::choose_folder(&self.link);
             }
             Act::Url(u) => {
                 self.expect();
@@ -368,14 +359,6 @@ impl App {
                 self.st.autostart = crate::install::autostart();
                 self.dirty |= topic::VIEW;
             }
-            Act::ClaudeSetup => {
-                match crate::install::claude_setup() {
-                    Ok(()) => self.say("Claude Code", tr("Connected. The limits appear after its next answer.")),
-                    Err(e) => self.say(tr("That did not work"), &e),
-                }
-                self.st.claude_ready = crate::install::claude_ready();
-                self.dirty |= topic::VIEW | topic::LIMITS;
-            }
             Act::LookForUpdate => self.look_for_update(),
             Act::Update => {
                 // This is a changed copy. Installing the original over it would undo the changes, so only show it.
@@ -392,14 +375,58 @@ impl App {
                 self.close(false);
                 keys::show_desktop();
             }
-            // Whatever is open stays open: this is about her only.
-            Act::RezeSleep => util::reze_sleep(),
-            // Windows asks first, and waits for the answer.
+            Act::Bob => {
+                self.expect();
+                self.close(false);
+                let link = self.link.clone();
+                util::thread("bob", move || link.send(crate::jobs::Msg::Bob(smooth_platform::bob::visit())));
+            }
             Act::AllowTraffic => util::thread("allow traffic", || {
                 if let (Some(user), Ok(exe)) = (smooth_platform::traffic::user(), std::env::current_exe()) {
                     util::run(&exe.to_string_lossy(), &format!("--allow-traffic {user}"), true);
                 }
             }),
+            Act::BobTalk => {
+                self.close(false);
+                let link = self.link.clone();
+                util::thread("bob", move || link.send(crate::jobs::Msg::Bob(smooth_platform::bob::call())));
+            }
+            Act::CopyShot(p) => {
+                if clipboard::write(self.link_host(), &clipboard::Clip::Files(vec![p])) {
+                    self.close(false);
+                    self.say(tr("Screenshot copied"), tr("Paste it with Ctrl+V"));
+                }
+            }
+            Act::MoreStops => {
+                self.st.more_stops ^= true;
+                self.dirty |= topic::VIEW;
+            }
+            Act::MoreAccents => {
+                self.st.more_accents ^= true;
+                self.dirty |= topic::VIEW;
+            }
+            Act::GameMode => {
+                self.set(|c| c.games.mode ^= true);
+                self.look_around();
+            }
+            Act::LookBackground => {
+                let (link, open) = (self.link.clone(), self.open_programs());
+                util::thread("background", move || link.send(crate::jobs::Msg::Background(smooth_platform::game::background(&open))));
+            }
+            Act::BobStart => {
+                let link = self.link.clone();
+                util::thread("bob", move || link.send(crate::jobs::Msg::Bob(smooth_platform::bob::start())));
+            }
+            Act::BobStop => util::thread("bob", || {
+                smooth_platform::bob::stop();
+            }),
+            Act::BobSettings => {
+                self.expect();
+                self.close(false);
+                util::thread("bob", || {
+                    smooth_platform::bob::settings();
+                });
+            }
             Act::Quit => self.quit(),
             Act::RestartExplorer => util::thread("explorer", || {
                 let mut pids: Vec<u32> = taskbar::explorer_bars().into_iter().map(wins::pid).collect();
@@ -578,24 +605,14 @@ impl App {
                     });
                 }
             }
-            Field::Limits => {
-                // Explorer copies paths in quotes.
-                let from = text.trim().trim_matches('"').to_string();
-                if from.starts_with("http://") {
-                    self.say(tr("Only addresses that start with https:// work"), "");
-                } else if from.starts_with("https://") || std::path::Path::new(&from).is_file() {
+            Field::Favourite => {
+                if let Some(id) = self.st.matching_apps(&text).first().map(|a| a.id.clone()) {
                     clear(self);
                     self.set_field(None);
-                    self.set(|c| {
-                        if !c.ai.sources.contains(&from) {
-                            c.ai.sources.push(from)
-                        }
-                    });
-                } else if !from.is_empty() {
-                    self.say(tr("There is no such file"), &from);
+                    self.set(|c| c.bar.favourite = id);
                 }
             }
-            Field::Name | Field::Font | Field::Github => self.set_field(None),
+            Field::Name | Field::Font | Field::Accent => self.set_field(None),
         }
     }
     /// Fields that hold a setting take effect when they are left.
@@ -605,10 +622,13 @@ impl App {
         match f {
             Field::Name => self.set(|c| c.general.name = t),
             Field::Font => self.set(|c| c.look.font = t),
-            Field::Github => {
-                // A pasted address of the profile is fine too.
-                let name = t.trim_end_matches('/').rsplit(['/', '@']).next().unwrap_or("").to_string();
-                self.set(|c| c.feeds.github = name)
+            Field::Accent => {
+                self.st.drafts.remove(&f);
+                if let Some(col) = smooth_core::color::Color::parse(&t) {
+                    self.set(|c| c.look.accent = col.hex());
+                } else if !t.is_empty() {
+                    self.say(tr("That is not a colour code"), "#ff8800");
+                }
             }
             _ => {}
         }

@@ -1,13 +1,13 @@
-Smooth, Balbuties Edition
-=========================
+Smooth Bocchita Edition
+=======================
 
-Modified version, changes copyright (C) 2026 Balbuties.
-Changed in December 2026. CHANGES-BALBUTIES.md lists what is different.
+Smooth Bocchita Edition is a modified version of Smooth.
+Changes of this version (C) 2026 bocchita. CHANGES-BOCCHITA.md lists them.
 
-Based on Smooth 0.5.0 by fursonek and the Smooth contributors:
-https://github.com/fursonek/smooth
+It stands on the work of others, and their notices stay with it:
+- Smooth 0.5.0 by fursonek and the Smooth contributors: https://github.com/fursonek/smooth
+- The changes of 26 and 27 December 2026 by Balbuties. CHANGES-BALBUTIES.md lists them.
 The original work remains the copyright of its author(s).
 
-This version is shared under the same licence as the original, GPL-3.0.
-See LICENSE for the full text. It comes with no warranty.
-The source code of this version: this repository.
+Smooth Bocchita Edition is shared under the same licence as the original, GPL-3.0. See LICENSE.
+It comes with no warranty. The source code of this version is in the folder source.

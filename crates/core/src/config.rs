@@ -26,26 +26,6 @@ choice!(
     Hide { Never, Covered, Always }
 );
 choice!(
-    /// Which limit of an account stands for all of them.
-    Number { Fullest, Session, Week }
-);
-choice!(
-    /// What the numbers and rings of the AI limits stand for.
-    Count { Left, Used }
-);
-choice!(
-    /// How much of the AI limits the bar shows: only rings, one inside the other, or also words.
-    Detail { Rings, Numbers, Names }
-);
-choice!(
-    /// Which news of the agents in T3 Code the pill tells: none, only when one cannot go on alone, or also when one is done.
-    Agents { Off, Needed, All }
-);
-choice!(
-    /// Where an AI account is shown.
-    Seat { Bar, Panel, Hidden }
-);
-choice!(
     /// What the disk island tells: the space that is left, or how busy the drive is.
     DiskShows { Free, Activity }
 );
@@ -53,6 +33,14 @@ choice!(Glass { Live, Wallpaper, Solid });
 choice!(Theme { Dark, Light, Auto });
 choice!(MotionStyle { Springy, Calm });
 choice!(MotionSpeed { Normal, Relaxed, Snappy });
+choice!(
+    /// What the button of game mode looks like.
+    GameIcon { Pad, Ram, Arcade }
+);
+choice!(
+    /// The mark of the Start button.
+    StartMark { Dots, Flower, Petals, Bricks }
+);
 choice!(Clock { Auto, H24, H12 });
 choice!(Units { Celsius, Fahrenheit });
 choice!(Lang { Auto, En, Pl });
@@ -100,13 +88,15 @@ pub enum Island {
     Cpu,
     Disk,
     Network,
-    Ai,
-    Github,
-    ScreenTime,
     Wallpaper,
     Tray,
     Desktop,
-    Reze,
+    /// Bob, the voice assistant.
+    Bob,
+    /// One app of the user's choice.
+    Favourite,
+    /// The switch of game mode.
+    Game,
 }
 
 impl Island {
@@ -118,18 +108,13 @@ impl Island {
         Island::Cpu,
         Island::Disk,
         Island::Network,
-        Island::Ai,
-        Island::Github,
-        Island::ScreenTime,
         Island::Wallpaper,
         Island::Tray,
+        Island::Favourite,
+        Island::Game,
+        Island::Bob,
         Island::Desktop,
-        Island::Reze,
     ];
-    /// Small buttons that are nowhere else to be found: on a narrow screen they go last.
-    pub fn button(self) -> bool {
-        matches!(self, Island::Desktop | Island::Reze)
-    }
     /// The pill and the apps are the bar itself; the rest can be switched off.
     pub fn fixed(self) -> bool {
         matches!(self, Island::Pill | Island::Apps | Island::Status)
@@ -148,7 +133,28 @@ pub struct Config {
     pub alerts: Alerts,
     pub games: Games,
     pub feeds: Feeds,
-    pub ai: Ai,
+    pub bob: BobCfg,
+    pub wallpaper: WallpaperCfg,
+}
+
+/// Which pictures the wallpaper panel offers.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct WallpaperCfg {
+    /// Only the pictures in this folder. Empty: the usual places.
+    pub folder: String,
+    /// Where screenshots are. Empty: Pictures\\Screenshots.
+    pub shots: String,
+    /// The panel shows the screenshots.
+    pub show_shots: bool,
+}
+
+/// Bob, the voice assistant. The rest of his settings are his own.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct BobCfg {
+    /// He starts and closes with Smooth. Off: he comes when he is called.
+    pub with_smooth: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -168,6 +174,8 @@ pub struct General {
     pub welcomed: bool,
     /// Ask GitHub for new versions.
     pub updates: bool,
+    /// A second, tiny process brings the Windows taskbar back if this one crashes or is ended.
+    pub guard: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -180,6 +188,7 @@ pub struct Look {
     /// `#rrggbb`; empty follows the wallpaper.
     pub accent: String,
     pub font: String,
+    pub start: StartMark,
     pub style: MotionStyle,
     pub speed: MotionSpeed,
     pub marquee: bool,
@@ -191,8 +200,6 @@ pub struct Look {
 pub struct Bar {
     pub edge: Edge,
     pub order: Vec<Island>,
-    /// Islands that were dragged out of the row: how far along the bar, from 0 (left end) to 1 (right end).
-    pub places: BTreeMap<Island, f32>,
     pub all_screens: bool,
     /// Only with a bar on every screen.
     pub apps_on: AppsOn,
@@ -214,6 +221,8 @@ pub struct Bar {
     pub start_pins: Option<Vec<String>>,
     /// Persistent notification icon identities, in the order they were pinned.
     pub tray_pins: Vec<String>,
+    /// The app of `Island::Favourite`; empty until one is chosen.
+    pub favourite: String,
 }
 
 impl Bar {
@@ -262,6 +271,8 @@ pub struct SearchCfg {
     pub recent: bool,
     /// Every app below the pins in Start; without it the search still finds them.
     pub all_apps: bool,
+    /// Also the parts of Windows few people look for, such as Click to Do.
+    pub windows_extras: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -271,7 +282,6 @@ pub struct Alerts {
     pub in_pill: bool,
     pub codes: bool,
     pub seconds: u32,
-    pub agents: Agents,
     /// Screenshots wait in the pill for a moment, to be dragged somewhere.
     pub shots: bool,
     pub muted: Vec<String>,
@@ -281,31 +291,35 @@ pub struct Alerts {
 #[serde(default)]
 pub struct Games {
     pub step_aside: bool,
+    /// The numbers in a corner over a game.
+    pub fps: bool,
     pub exes: Vec<String>,
+    pub numbers: Numbers,
+    /// Game mode: programs that only wait in the background close while a game runs.
+    pub mode: bool,
+    pub icon: GameIcon,
+    /// The ones that stay all the same: file names, such as `Notes.exe`.
+    pub keep: Vec<String>,
 }
-
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+/// Which of the numbers over a game are wanted.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
-pub struct Feeds {
-    pub github: String,
-    pub calendars: Vec<String>,
-    pub clipboard: bool,
+pub struct Numbers {
+    pub fps: bool,
+    pub gpu_temp: bool,
+    pub gpu_load: bool,
+    pub gpu_memory: bool,
+    pub cpu_temp: bool,
+    pub cpu_load: bool,
+    pub memory: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
-pub struct Ai {
-    /// Read what T3 Code knows.
-    pub t3: bool,
-    pub codex: bool,
-    /// Files and https addresses with numbers of one's own.
-    pub sources: Vec<String>,
-    pub number: Number,
-    pub count: Count,
-    pub detail: Detail,
-    pub warn: bool,
-    /// By account. For the others see `usage::seats`.
-    pub accounts: BTreeMap<String, Seat>,
+#[derive(Default)]
+pub struct Feeds {
+    pub calendars: Vec<String>,
+    pub clipboard: bool,
 }
 
 impl Default for General {
@@ -323,6 +337,7 @@ impl Default for General {
             week_starts_monday: true,
             welcomed: false,
             updates: false,
+            guard: true,
         }
     }
 }
@@ -334,6 +349,7 @@ impl Default for Look {
             tint: 0.62,
             accent: String::new(),
             font: String::new(),
+            start: StartMark::Dots,
             style: MotionStyle::Springy,
             speed: MotionSpeed::Snappy,
             marquee: true,
@@ -346,8 +362,7 @@ impl Default for Bar {
         use Island::*;
         Self {
             edge: Edge::Bottom,
-            order: vec![Network, Memory, Cpu, Status, Pill, Apps, Desktop],
-            places: BTreeMap::new(),
+            order: vec![Favourite, Game, Network, Memory, Cpu, Status, Pill, Apps, Bob, Desktop],
             all_screens: true,
             apps_on: AppsOn::Everywhere,
             floating_panels: false,
@@ -363,6 +378,7 @@ impl Default for Bar {
             icons: BTreeMap::new(),
             start_pins: None,
             tray_pins: vec![],
+            favourite: String::new(),
         }
     }
 }
@@ -378,38 +394,29 @@ impl Default for WeatherCfg {
 }
 impl Default for SearchCfg {
     fn default() -> Self {
-        Self { engine: Engine::Google, files: true, recent: true, all_apps: true }
+        Self { engine: Engine::Google, files: true, recent: true, all_apps: true, windows_extras: false }
     }
 }
 impl Default for Alerts {
     fn default() -> Self {
-        Self { do_not_disturb: false, in_pill: true, codes: true, seconds: 6, agents: Agents::Off, shots: true, muted: vec![] }
+        Self { do_not_disturb: false, in_pill: true, codes: true, seconds: 6, shots: true, muted: vec![] }
     }
 }
 impl Default for Games {
     fn default() -> Self {
-        Self { step_aside: true, exes: vec![] }
+        Self { step_aside: true, fps: true, exes: vec![], numbers: Numbers::default(), mode: false, icon: GameIcon::Pad, keep: vec![] }
+    }
+}
+impl Default for Numbers {
+    fn default() -> Self {
+        Self { fps: true, gpu_temp: true, gpu_load: true, gpu_memory: true, cpu_temp: true, cpu_load: true, memory: true }
     }
 }
 
-impl Default for Ai {
-    fn default() -> Self {
-        Self { t3: true, codex: true, sources: vec![], number: Number::Fullest, count: Count::Left, detail: Detail::Rings, warn: true, accounts: BTreeMap::new() }
-    }
-}
-impl Ai {
-    /// What to show for a limit of which this share, 0–1, is used.
-    pub fn shown(&self, used: f32) -> f32 {
-        match self.count {
-            Count::Left => 1.0 - used,
-            Count::Used => used,
-        }
-    }
-}
 impl Config {
     /// One bad value must not throw away the whole file, so each section is read on its own.
     pub fn parse(text: &str) -> Config {
-        let Ok(t) = text.parse::<toml::Table>() else { return Config::default() };
+        let Ok(mut t) = text.parse::<toml::Table>() else { return Config::default() };
         fn section<T: for<'a> Deserialize<'a> + Default + Serialize>(t: &toml::Table, k: &str) -> T {
             let Some(v) = t.get(k) else { return T::default() };
             if let Ok(x) = v.clone().try_into() {
@@ -426,6 +433,10 @@ impl Config {
             }
             toml::Value::Table(good).try_into().unwrap_or_default()
         }
+        // Buttons that no longer exist must not cost the order of the others.
+        if let Some(order) = t.get_mut("bar").and_then(|b| b.get_mut("order")).and_then(|o| o.as_array_mut()) {
+            order.retain(|i| i.clone().try_into::<Island>().is_ok());
+        }
         let mut c = Config {
             general: section(&t, "general"),
             look: section(&t, "look"),
@@ -436,7 +447,8 @@ impl Config {
             alerts: section(&t, "alerts"),
             games: section(&t, "games"),
             feeds: section(&t, "feeds"),
-            ai: section(&t, "ai"),
+            bob: section(&t, "bob"),
+            wallpaper: section(&t, "wallpaper"),
         };
         c.repair();
         c
@@ -449,8 +461,6 @@ impl Config {
                 self.bar.order.insert(at.min(self.bar.order.len()), must);
             }
         }
-        self.bar.places.retain(|_, x| x.is_finite());
-        self.bar.places.values_mut().for_each(|x| *x = x.clamp(0.0, 1.0));
         self.look.tint = if self.look.tint.is_finite() { self.look.tint.clamp(0.3, 0.95) } else { 0.62 };
         self.bar.icon_size = if self.bar.icon_size.is_finite() { self.bar.icon_size.clamp(Bar::ICON_SIZE_MIN, Bar::ICON_SIZE_MAX).round() } else { 26.0 };
         if !matches!(self.look.accent.as_str(), "" | "windows") && Color::parse(&self.look.accent).is_none() {
@@ -471,11 +481,31 @@ impl Config {
     /// `true` when it did.
     pub fn leave_original_bar(&mut self) -> bool {
         use Island::*;
-        let original = [Ai, Desktop].iter().any(|last| self.bar.order == [Disk, Memory, Cpu, Status, Pill, Apps, *last]);
+        let original = [&[Disk, Memory, Cpu, Status, Pill, Apps][..], &[Disk, Memory, Cpu, Status, Pill, Apps, Desktop]].contains(&&self.bar.order[..]);
         if original {
             self.bar.order = Bar::default().order;
         }
         original
+    }
+    /// Bars from before the newest islands get them once: the app left of the network, Bob left of
+    /// "Show desktop". Whoever takes them off again keeps it that way.
+    pub fn add_new_islands(&mut self) {
+        let o = &mut self.bar.order;
+        let mut put = |i: Island, before: Island, other: usize| {
+            if !o.contains(&i) {
+                let at = o.iter().position(|x| *x == before).unwrap_or(other.min(o.len()));
+                o.insert(at, i);
+            }
+        };
+        put(Island::Favourite, Island::Network, 0);
+        put(Island::Bob, Island::Desktop, usize::MAX);
+    }
+    /// The button of game mode comes once too, right of the app of the user's choice.
+    pub fn add_game_button(&mut self) {
+        let o = &mut self.bar.order;
+        if !o.contains(&Island::Game) {
+            o.insert(o.iter().position(|x| *x == Island::Favourite).map_or(0, |i| i + 1), Island::Game);
+        }
     }
     pub fn save(&self, path: &Path) -> std::io::Result<()> {
         let text = toml::to_string_pretty(self).map_err(std::io::Error::other)?;
@@ -499,16 +529,59 @@ mod tests {
     #[test]
     fn the_original_bar_gives_way_but_a_chosen_one_stays() {
         let ours = Config::default().bar.order;
-        assert_eq!((ours.first(), ours.last()), (Some(&Island::Network), Some(&Island::Desktop)));
-        assert!(!ours.contains(&Island::Ai) && !ours.contains(&Island::Disk));
+        assert_eq!((ours.first(), ours.last()), (Some(&Island::Favourite), Some(&Island::Desktop)));
+        assert!(!ours.contains(&Island::Disk));
         for last in ["ai", "desktop"] {
             let mut c = Config::parse(&format!("[bar]\norder = [\"disk\", \"memory\", \"cpu\", \"status\", \"pill\", \"apps\", \"{last}\"]"));
             assert!(c.leave_original_bar());
             assert_eq!(c.bar.order, ours);
         }
-        let mut c = Config::parse("[bar]\norder = [\"status\", \"pill\", \"apps\", \"ai\"]");
+        let mut c = Config::parse("[bar]\norder = [\"status\", \"pill\", \"apps\", \"ai\", \"fps\", \"wallpaper\"]");
         assert!(!c.leave_original_bar());
-        assert!(c.bar.order.contains(&Island::Ai));
+        assert_eq!(c.bar.order, [Island::Status, Island::Pill, Island::Apps, Island::Wallpaper], "what is gone leaves the rest alone");
+    }
+
+    #[test]
+    fn an_older_bar_gets_the_new_islands_once_and_in_place() {
+        use Island::*;
+        let mut c = Config::parse("[bar]\norder = [\"network\", \"memory\", \"cpu\", \"status\", \"pill\", \"apps\", \"desktop\"]");
+        c.add_new_islands();
+        assert_eq!(c.bar.order, [Favourite, Network, Memory, Cpu, Status, Pill, Apps, Bob, Desktop]);
+        c.add_new_islands();
+        c.add_game_button();
+        c.add_game_button();
+        assert_eq!(c.bar.order, Bar::default().order);
+        let mut c = Config::parse("[bar]\norder = [\"status\", \"pill\", \"apps\"]");
+        c.add_new_islands();
+        assert_eq!(c.bar.order, [Favourite, Status, Pill, Apps, Bob]);
+    }
+
+    #[test]
+    fn game_mode_is_off_until_wanted_and_remembers_what_stays() {
+        let mut c = Config::parse("[games]\nfps = false\nstops = [\"old.exe\"]");
+        assert!(!c.games.mode && !c.games.fps && c.games.keep.is_empty());
+        (c.games.mode, c.games.icon) = (true, GameIcon::Arcade);
+        c.games.keep = vec!["mine.exe".into()];
+        assert_eq!(Config::parse(&toml::to_string_pretty(&c).unwrap()).games, c.games);
+    }
+
+    #[test]
+    fn bob_stays_away_unless_told_otherwise() {
+        assert!(!Config::parse("[look]\ntint = 0.5").bob.with_smooth);
+        assert!(!Config::parse("[bob]\ntogether = true").bob.with_smooth, "what earlier versions did by themselves");
+        let c = Config::parse("[bob]\nwith_smooth = true");
+        assert!(c.bob.with_smooth);
+        assert!(Config::parse(&toml::to_string_pretty(&c).unwrap()).bob.with_smooth);
+    }
+
+    #[test]
+    fn wallpaper_folder_and_guard() {
+        let old = Config::parse("[general]\nupdates = false");
+        assert!(old.general.guard && old.wallpaper.folder.is_empty());
+        let mut c = Config::parse("[general]\nguard = false\n[wallpaper]\nfolder = 'D:\\Anime walls'");
+        assert!(!c.general.guard);
+        c = Config::parse(&toml::to_string_pretty(&c).unwrap());
+        assert_eq!((c.general.guard, c.wallpaper.folder.as_str()), (false, r"D:\Anime walls"));
     }
 
     #[test]
@@ -517,7 +590,6 @@ mod tests {
         c.bar.icons.insert("app".into(), "C:\\x.png".into());
         c.weather.town = Some(Town { name: "Łódź".into(), region: "PL".into(), lat: 51.7, lon: 19.4 });
         c.bar.pins = Some(vec!["a".into()]);
-        c.bar.places = [(Island::Desktop, 1.0), (Island::ScreenTime, 0.25)].into();
         assert!(!Config::parse("[bar]\nall_screens = false").bar.floating_panels);
         c.bar.floating_panels = true;
         assert_eq!(Config::parse(&toml::to_string_pretty(&c).unwrap()), c);
@@ -550,11 +622,6 @@ mod tests {
         assert_eq!(Config::parse("not toml ["), Config::default());
     }
     #[test]
-    fn limits_count_down_unless_told_otherwise() {
-        let ai = |s: &str| Config::parse(s).ai;
-        assert_eq!((ai("").shown(0.25), ai("[ai]\ncount = \"used\"\n").shown(0.25)), (0.75, 0.25));
-    }
-    #[test]
     fn a_broken_file_is_kept() {
         let p = std::env::temp_dir().join(format!("smooth-{}.toml", std::process::id()));
         std::fs::write(&p, "[look\ntint = 0.5").unwrap();
@@ -568,7 +635,5 @@ mod tests {
         let c = Config::parse("[look]\ntint = 9.0\naccent = \"red\"\n[alerts]\nseconds = 0\n");
         assert_eq!((c.look.tint, c.look.accent.as_str(), c.alerts.seconds), (0.95, "", 2));
         assert_eq!(Config::parse("[look]\naccent = \"windows\"\n").look.accent, "windows");
-        let places = Config::parse("[bar.places]\ndesktop = 7.0\ncpu = nan\nmemory = -1.0\n").bar.places;
-        assert_eq!(places, [(Island::Desktop, 1.0), (Island::Memory, 0.0)].into());
     }
 }

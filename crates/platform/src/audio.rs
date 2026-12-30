@@ -147,6 +147,18 @@ fn sessions(d: &IMMDevice) -> Vec<Session> {
     out
 }
 
+/// Programs that play something or listen to the microphone right now, by path.
+pub fn in_use() -> Vec<String> {
+    let Ok(e) = enumerator() else { return vec![] };
+    let mut all = vec![];
+    for way in [eRender, eCapture] {
+        if let Ok(d) = unsafe { e.GetDefaultAudioEndpoint(way, eMultimedia) } {
+            all.extend(sessions(&d).into_iter().filter(|s| s.playing).map(|s| s.exe));
+        }
+    }
+    all
+}
+
 /// Runs until the sender is dropped.
 pub fn start(post: Post<Sound>) -> Sender<Cmd> {
     let (tx, rx) = channel();

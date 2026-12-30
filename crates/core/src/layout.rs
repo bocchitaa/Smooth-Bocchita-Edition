@@ -53,61 +53,6 @@ pub fn grow<K: Copy + PartialEq>(row: &[Placed<K>], who: K, w: f32, hold: f32, w
     out
 }
 
-/// Everything as close as possible to where it wants to be, but side by side and on the screen.
-pub fn settle<K: Copy>(wanted: &[Placed<K>], width: f32, gap: f32, margin: f32) -> Vec<Placed<K>> {
-    let mut out = wanted.to_vec();
-    out.sort_by(|a, b| (a.x + a.w / 2.0).total_cmp(&(b.x + b.w / 2.0)));
-    let all = out.iter().map(|p| p.w + gap).sum::<f32>() - gap;
-    let last = (width - margin - all).max(margin);
-    // Without the widths of those before it, nobody may be left of the one before. Who would be shares
-    // the average of their wishes.
-    let mut blocks: Vec<(f32, usize)> = vec![];
-    let mut before = 0.0;
-    for p in &out {
-        let mut new = (p.x - before, 1);
-        while let Some(b) = blocks.last().copied().filter(|b| b.0 / b.1 as f32 > new.0 / new.1 as f32) {
-            new = (new.0 + b.0, new.1 + b.1);
-            blocks.pop();
-        }
-        blocks.push(new);
-        before += p.w + gap;
-    }
-    let starts: Vec<f32> = blocks.iter().flat_map(|b| vec![(b.0 / b.1 as f32).clamp(margin, last).round(); b.1]).collect();
-    let mut before = 0.0;
-    for (p, start) in out.iter_mut().zip(starts) {
-        p.x = start + before;
-        before += p.w + gap;
-    }
-    out
-}
-
-/// Like `grow`, for things that are not side by side: only those in the way move.
-pub fn push<K: Copy + PartialEq>(row: &[Placed<K>], who: K, w: f32, hold: f32, width: f32, gap: f32, margin: f32) -> Vec<Placed<K>> {
-    let Some(at) = row.iter().position(|p| p.kind == who) else { return row.to_vec() };
-    let (old, last) = (row[at], (width - margin - w).max(margin));
-    let new = Placed { x: (old.x + (old.w - w) * hold).round().clamp(margin, last), w, ..old };
-    let mut out = vec![new];
-    let mut end = new.x - gap;
-    for p in row[..at].iter().rev() {
-        let x = p.x.min(end - p.w);
-        if x < margin {
-            break;
-        }
-        out.insert(0, Placed { x, ..*p });
-        end = x - gap;
-    }
-    let mut start = new.x + new.w + gap;
-    for p in &row[at + 1..] {
-        let x = p.x.max(start);
-        if x + p.w > width - margin {
-            break;
-        }
-        out.push(Placed { x, ..*p });
-        start = x + p.w + gap;
-    }
-    out
-}
-
 /// How many apps fit. With overflow one slot goes to the "more" button.
 pub fn fit_apps(count: usize, slot: f32, pad: f32, room: f32) -> usize {
     let slots = ((room - pad) / slot).floor().max(1.0) as usize;
@@ -189,32 +134,6 @@ mod tests {
         assert_eq!(p[0], Placed { kind: 's', x: 8.0, w: 400.0 });
         assert!(even(&p) && p.last().unwrap().x + p.last().unwrap().w <= 992.0);
         assert_eq!(p.iter().map(|p| p.kind).collect::<String>(), "spa", "the outermost gives way");
-    }
-    #[test]
-    fn everybody_stays_where_they_want_to_be_if_there_is_room() {
-        let at = |k, x, w| Placed { kind: k, x, w };
-        let free = [at('a', 8.0, 100.0), at('p', 400.0, 200.0), at('d', 1142.0, 50.0)];
-        assert_eq!(settle(&free, 1200.0, 8.0, 8.0), free);
-        // Two on the same spot part, and the end of the bar holds.
-        let v = settle(&[at('a', 300.0, 100.0), at('b', 310.0, 100.0), at('d', 1142.0, 50.0), at('e', 1100.0, 80.0)], 1200.0, 8.0, 8.0);
-        assert_eq!(v.iter().map(|p| p.kind).collect::<String>(), "abed");
-        assert_eq!((v[0].x, v[1].x), (251.0, 359.0));
-        assert_eq!((v[2].x, v[3].x), (1054.0, 1142.0));
-        // Whatever they want, nobody covers anybody.
-        for seed in 0..200u32 {
-            let want: Vec<_> =
-                (0..8).map(|k| (k, (seed * 37 + k * k * 91 + seed * k * 13) as f32 % 1300.0 - 50.0, 40.0 + (seed + k * 29) as f32 % 90.0)).map(|(kind, x, w)| Placed { kind, x, w }).collect();
-            let v = settle(&want, 1200.0, 8.0, 8.0);
-            assert!(v.len() == 8 && v[0].x >= 8.0 && v[7].x + v[7].w <= 1192.0, "{v:?}");
-            assert!(v.windows(2).all(|p| p[1].x - p[0].x - p[0].w > 7.99), "{v:?}");
-        }
-    }
-    #[test]
-    fn a_panel_only_moves_those_in_its_way() {
-        let at = |k, x, w| Placed { kind: k, x, w };
-        let r = [at('a', 8.0, 100.0), at('s', 500.0, 200.0), at('b', 760.0, 100.0), at('d', 1142.0, 50.0)];
-        let p = push(&r, 's', 400.0, 0.5, 1200.0, 8.0, 8.0);
-        assert_eq!(p, [r[0], at('s', 400.0, 400.0), at('b', 808.0, 100.0), r[3]]);
     }
     #[test]
     fn overflow_keeps_room_for_more() {

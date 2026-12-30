@@ -137,7 +137,9 @@ impl Machine {
                     }
                 } else {
                     self.win = false;
-                    if !self.used && (on.win || self.kept) {
+                    // Only if its press was seen as well. The hook may have come back while the key was held, as when
+                    // Win+Tab leads out of a game; that release is not a press of the Windows key.
+                    if was && !self.used && (on.win || self.kept) {
                         out.mask = true;
                         if !self.kept {
                             out.key = Some(Key::Win);
@@ -226,6 +228,21 @@ fn mask_key() {
     }
 }
 
+/// Let go of the Windows key ourselves, behind the meaningless key. The real release is kept from Windows: it could
+/// overtake the meaningless one when a full-screen program keeps the computer busy, and then both Start menus opened.
+/// `false` if Windows took none of it, as when a program running as administrator is in front.
+fn release_masked(v: VIRTUAL_KEY) -> bool {
+    let keys = masked_release(v);
+    unsafe { SendInput(&keys, size_of::<INPUT>() as i32) as usize == keys.len() }
+}
+fn masked_release(v: VIRTUAL_KEY) -> [INPUT; 3] {
+    const NOTHING: VIRTUAL_KEY = VIRTUAL_KEY(0xE8);
+    let mut up = press(v, true);
+    // Both Windows keys belong to the extended ones.
+    up.Anonymous.ki.dwFlags = KEYEVENTF_KEYUP | KEYEVENTF_EXTENDEDKEY;
+    [press(NOTHING, false), press(NOTHING, true), up]
+}
+
 fn press(v: VIRTUAL_KEY, up: bool) -> INPUT {
     INPUT { r#type: INPUT_KEYBOARD, Anonymous: INPUT_0 { ki: KEYBDINPUT { wVk: v, dwFlags: if up { KEYEVENTF_KEYUP } else { Default::default() }, dwExtraInfo: OURS, ..Default::default() } } }
 }
@@ -285,6 +302,10 @@ unsafe extern "system" fn hook(code: i32, w: WPARAM, l: LPARAM) -> LRESULT {
                     v
                 });
                 if v.mask {
+                    let vk = VIRTUAL_KEY(k.vkCode as u16);
+                    if !down && !v.swallow && matches!(vk, VK_LWIN | VK_RWIN) && release_masked(vk) {
+                        return LRESULT(1);
+                    }
                     mask_key();
                 }
                 if v.swallow {
@@ -351,10 +372,24 @@ mod tests {
         assert_eq!(keys, [(VK_LWIN, false, OURS), (VK_D, false, OURS), (VK_D, true, OURS), (VK_LWIN, true, OURS)]);
     }
     #[test]
+    fn the_windows_key_goes_up_last() {
+        let keys = masked_release(VK_LWIN).map(|i| unsafe { (i.Anonymous.ki.wVk.0, i.Anonymous.ki.dwFlags.contains(KEYEVENTF_KEYUP), i.Anonymous.ki.dwExtraInfo) });
+        assert_eq!(keys, [(0xE8, false, OURS), (0xE8, true, OURS), (LWIN, true, OURS)]);
+    }
+    #[test]
     fn win_alone_opens_start_and_hides_it_from_windows() {
         let v = run(&mut Machine::default(), &ALL, &[(LWIN, true), (LWIN, true), (LWIN, false)]);
         assert_eq!(v[2], Verdict { swallow: false, mask: true, key: Some(Key::Win) });
         assert!(v.iter().all(|v| !v.swallow));
+    }
+    #[test]
+    fn a_release_without_its_press_opens_nothing() {
+        // Win+Tab was pressed before the hook came back.
+        let v = run(&mut Machine::default(), &ALL, &[(TAB, false), (LWIN, false)]);
+        assert!(v.iter().all(|v| *v == Verdict::default()));
+        // And the usual way, with the hook there all the time.
+        let v = run(&mut Machine::default(), &ALL, &[(LWIN, true), (TAB, true), (TAB, false), (LWIN, false)]);
+        assert!(v.iter().all(|v| *v == Verdict::default()));
     }
     #[test]
     fn windows_shortcuts_stay_with_windows() {

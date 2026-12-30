@@ -243,8 +243,8 @@ fn row_height(t: Tab) -> f32 {
         Tab::Notes => 62.0,
     }
 }
-pub fn ago(st: &State, utc: i64) -> String {
-    let s = (super::bar::utc(st) - utc).max(0);
+pub fn ago(_st: &State, utc: i64) -> String {
+    let s = (smooth_platform::util::now() - utc).max(0);
     match s {
         0..=59 => tr("now").into(),
         60..=3599 => format!("{} min", s / 60),

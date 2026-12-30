@@ -21,7 +21,7 @@ pub fn draw(ui: &mut Ui, step: u8) {
         0 => {
             mark(ui, rect(a.x, a.y, 44.0, 44.0));
             a.cut_top(62.0);
-            ui.text(&format!("{} {}", tr("This is"), smooth_core::APP), a.cut_top(36.0), 26.0, 600, c.text);
+            ui.text(&format!("{} {}", tr("This is"), smooth_core::NAME), a.cut_top(36.0), 26.0, 600, c.text);
             a.cut_top(6.0);
             let h = ui.para(tr("A floating bar instead of the taskbar, and one pill in the middle that turns into whatever you need: music, search, notes, a timer."), a, 14.0, c.dim);
             a.cut_top(h + 20.0);
@@ -88,8 +88,10 @@ fn head(ui: &mut Ui, a: &mut Rect, title: &str, sub: &str) {
 /// The mark of the app: four drops around a point.
 pub fn mark(ui: &Ui, r: Rect) {
     let c = ui.c;
-    let (s, gap) = (r.w * 0.46, r.w * 0.08);
-    for (i, col) in [c.accent, c.accent.mix(c.text, 0.55), c.accent.mix(c.text, 0.55), c.accent].into_iter().enumerate() {
-        ui.p.fill(rect(r.x + (i % 2) as f32 * (s + gap), r.y + (i / 2) as f32 * (s + gap), s, s), s * 0.38, col);
-    }
+    // A floating bar with its pill, and what it stands on.
+    let h = r.w * 0.34;
+    let bar = rect(r.x, r.cy() - h * 0.75, r.w, h);
+    ui.p.fill(bar, h / 2.0, c.accent.mix(c.text, 0.55));
+    ui.p.fill(rect(bar.x + r.w * 0.3, bar.y + h * 0.2, r.w * 0.4, h * 0.6), h * 0.3, c.accent);
+    ui.p.fill(rect(r.x + r.w * 0.2, bar.bottom() + h * 0.45, r.w * 0.6, h * 0.22), h * 0.11, c.accent);
 }

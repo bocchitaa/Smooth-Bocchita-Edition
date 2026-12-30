@@ -3,12 +3,15 @@
 use crate::state::*;
 use smooth_compose::{Align, Bitmap, Painter, TextStyle};
 use smooth_core::color::{Color, Palette};
+use smooth_core::config::StartMark;
 use smooth_core::{rect, Rect};
 use std::rc::Rc;
 
 pub mod g {
     //! Glyphs of Segoe Fluent Icons.
     pub const SETTINGS: char = '\u{E713}';
+    /// A star.
+    pub const NEXT_TO: char = '\u{E734}';
     pub const SEARCH: char = '\u{E721}';
     pub const WIFI: [char; 5] = ['\u{EB5E}', '\u{E872}', '\u{E873}', '\u{E874}', '\u{E701}'];
     pub const ETHERNET: char = '\u{E839}';
@@ -69,14 +72,12 @@ pub mod g {
     pub const MORE: char = '\u{E712}';
     pub const LEAF: char = '\u{EC0A}';
     pub const SPEED: char = '\u{EC4A}';
-    pub const CODE: char = '\u{E943}';
     pub const HOME: char = '\u{E80F}';
     pub const HIDE: char = '\u{ED1A}';
     pub const WINDOW: char = '\u{E8A7}';
     pub const FOCUS: char = '\u{F272}';
     pub const TODO: char = '\u{E9D5}';
     pub const STASH: char = '\u{F0E3}';
-    pub const BOLT: char = '\u{E945}';
     pub const SCREEN: char = '\u{E7F4}';
     pub const PLACE: char = '\u{E707}';
     pub const CAST: char = '\u{EC15}';
@@ -139,7 +140,7 @@ pub enum Drawn {
     Letter(String),
     Dot(Color),
     /// The mark of Start.
-    Mark,
+    Mark(StartMark),
 }
 impl PartialEq for Drawn {
     fn eq(&self, o: &Self) -> bool {
@@ -147,7 +148,7 @@ impl PartialEq for Drawn {
             (Drawn::Icon(a, x), Drawn::Icon(b, y)) => Rc::ptr_eq(a, b) && x == y,
             (Drawn::Letter(a), Drawn::Letter(b)) => a == b,
             (Drawn::Dot(a), Drawn::Dot(b)) => a == b,
-            (Drawn::Mark, Drawn::Mark) => true,
+            (Drawn::Mark(a), Drawn::Mark(b)) => a == b,
             _ => false,
         }
     }
@@ -393,7 +394,23 @@ pub fn draw_sprite(p: &Painter, c: &Palette, d: &Drawn, r: Rect) {
         Drawn::Letter(n) => letter(p, c, n, r),
         Drawn::Dot(col) => p.fill(r, r.h / 2.0, *col),
         // Four drops around a point.
-        Drawn::Mark => {
+        // Five petals that grow together, or that keep apart.
+        Drawn::Mark(m @ (StartMark::Flower | StartMark::Petals)) => {
+            let (far, petal, middle) = if *m == StartMark::Flower { (0.22, 0.175, 0.11) } else { (0.27, 0.125, 0.09) };
+            for i in 0..5 {
+                let (s, k) = (i as f32 * std::f32::consts::TAU / 5.0).sin_cos();
+                p.circle(r.cx() + r.h * far * s, r.cy() - r.h * far * k, r.h * petal, c.accent);
+            }
+            p.circle(r.cx(), r.cy(), r.h * middle, c.accent.mix(c.text, 0.85));
+        }
+        // Two rows of a wall, a long brick over a short one.
+        Drawn::Mark(StartMark::Bricks) => {
+            for (x, y, w, light) in [(-0.38, -0.28, 0.44, false), (0.12, -0.28, 0.26, true), (-0.38, 0.03, 0.26, true), (-0.06, 0.03, 0.44, false)] {
+                let q = rect(r.cx() + x * r.h, r.cy() + y * r.h, w * r.h, 0.25 * r.h);
+                p.fill(q, r.h * 0.05, if light { c.accent.mix(c.text, 0.55) } else { c.accent });
+            }
+        }
+        Drawn::Mark(StartMark::Dots) => {
             for (dx, dy) in [(-1.0, -1.0), (1.0, -1.0), (-1.0, 1.0), (1.0, 1.0)] {
                 let s = r.h * 0.285;
                 let q = rect(r.cx() + if dx < 0.0 { -s - 1.0 } else { 1.0 }, r.cy() + if dy < 0.0 { -s - 1.0 } else { 1.0 }, s, s);

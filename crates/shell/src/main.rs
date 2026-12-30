@@ -10,6 +10,7 @@ mod input;
 mod install;
 mod jobs;
 mod layout;
+mod meter;
 mod overlay;
 mod pick;
 mod render;
@@ -28,12 +29,13 @@ use std::time::{Duration, Instant};
 use windows::Win32::System::Console::{AttachConsole, ATTACH_PARENT_PROCESS};
 use windows::Win32::UI::HiDpi::*;
 
-const HELP: &str = "smooth [option]
+const HELP: &str = "SmoothBocchitaEdition [option]
   (nothing)     start, or open the settings of the running copy
   --try         start beside the Windows taskbar: nothing is hidden, no keys are taken
   --quit        end the running copy
   --restore     bring the Windows taskbar back
   --install     copy to your programs, with a shortcut
+  --hello       show the welcome message
   --uninstall   remove that copy
   --version";
 
@@ -77,8 +79,8 @@ fn main() {
         }
         "--install" => end(install::install()),
         "--uninstall" => end(install::uninstall()),
+        "--hello" => hello::show(),
         "--allow-traffic" => end(smooth_platform::traffic::allow(arg(1))),
-        "--claude-statusline" => install::claude_line(),
         "--version" => println!("{} {}", smooth_core::APP, env!("CARGO_PKG_VERSION")),
         "--help" | "-h" | "/?" => println!("{HELP}"),
         other => {
@@ -104,8 +106,14 @@ fn run(trial: bool) {
     let how = app::Run { trial, hands_off: var("SMOOTH_TEST").is_some(), screens };
     if !trial {
         // A copy that did not end properly may have left the taskbar hidden.
-        taskbar::give_back(PATIENCE);
-        guard::start();
+        // Giving it back only to hide it again would cost up to two seconds, so that is left out when it stays ours.
+        let general = smooth_core::config::Config::load(&app::file("config.toml")).general;
+        if !(taskbar::hidden() && general.replace_taskbar) {
+            taskbar::give_back(PATIENCE);
+        }
+        if general.guard {
+            guard::start();
+        }
     }
     let before = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |p| {
