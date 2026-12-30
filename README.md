@@ -3,7 +3,7 @@
 
 <p align="center"><b><a href="https://github.com/bocchitaa/Smooth-Bocchita-Edition/releases/download/bocchita-v1/Smooth.Bocchita.Edition.Setup.exe">Download the setup</a></b> · <a href="https://github.com/bocchitaa/Smooth-Bocchita-Edition/releases/tag/bocchita-v1">Release</a> · <a href="https://github.com/bocchitaa/Smooth-Bocchita-Edition/releases/download/bocchita-v1/Smooth.demo.mp4">Watch the video</a> · <a href="CHANGES-BOCCHITA.md">What changed</a></p>
 
-https://github.com/user-attachments/assets/de52e1dc-6a79-4caf-b530-6b07407cf408
+https://github.com/user-attachments/assets/07a27993-7c2f-4e13-b523-85a0049a5e70
 
 > **This is not the original.** Smooth was made by [fursonek](https://github.com/fursonek/smooth) and its contributors. Balbuties changed it into the
 > [Balbuties Edition](https://github.com/balbuties/smooth-balbuties-edition), and this edition by [bocchitaa](https://github.com/bocchitaa) is built on that one.
