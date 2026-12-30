@@ -1,8 +1,9 @@
-<p align="center"><a href="https://github.com/bocchitaa/Smooth-Bocchita-Edition/releases/download/bocchita-v1/Smooth.demo.mp4"><img src="docs/images/bocchita-demo.webp" width="100%" alt="Demo: Game mode, numbers over a game, wallpapers, screenshots, internet use and colours"></a></p>
 <h1 align="center">Smooth Bocchita Edition</h1>
 <p align="center">A floating glass bar that takes the place of the Windows taskbar, made for people who play games.</p>
 
 <p align="center"><b><a href="https://github.com/bocchitaa/Smooth-Bocchita-Edition/releases/download/bocchita-v1/Smooth.Bocchita.Edition.Setup.exe">Download the setup</a></b> · <a href="https://github.com/bocchitaa/Smooth-Bocchita-Edition/releases/tag/bocchita-v1">Release</a> · <a href="https://github.com/bocchitaa/Smooth-Bocchita-Edition/releases/download/bocchita-v1/Smooth.demo.mp4">Watch the video</a> · <a href="CHANGES-BOCCHITA.md">What changed</a></p>
+
+https://github.com/user-attachments/assets/de52e1dc-6a79-4caf-b530-6b07407cf408
 
 > **This is not the original.** Smooth was made by [fursonek](https://github.com/fursonek/smooth) and its contributors. Balbuties changed it into the
 > [Balbuties Edition](https://github.com/balbuties/smooth-balbuties-edition), and this edition by [bocchitaa](https://github.com/bocchitaa) is built on that one.
