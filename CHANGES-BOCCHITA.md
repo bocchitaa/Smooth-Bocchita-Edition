@@ -3,6 +3,12 @@
 29 December 2026. Based on Smooth 0.5.0 by fursonek and on the changes by Balbuties (CHANGES-BALBUTIES.md).
 Licence: GPL-3.0, like the original (see LICENSE). If you share this program, share this source code with it.
 
+## v1, fourth build (31 December 2026)
+- FPS over a game are now the game's own frames, read from the event trace of Windows. Before, every change of the screen was counted, so a live wallpaper or an overlay counted too. Needs a permission once (Settings, General), the same as the list of who uses the network. Without it, or if a game does not tell, there is no number.
+- The processor's load over a game is counted as in Task Manager.
+- No GPU temperature for graphics inside the processor: they are the same chip as the CPU.
+- The note after a game about how much memory was free is gone.
+
 ## v1, third build (30 December 2026)
 - Game mode: a button on the bar (pad, memory or arcade box). While it is on and a game runs, every program that only waits in the background closes, and comes back after the game. Anything with a window stays, on other desktops of Windows too, and so do Windows, game shops, voice chat, protection, drivers, recording, cloud copies, downloads, command line programs and whatever uses sound. Your own exceptions are under Settings, General, "Always stays open". They are closed once, when the game starts, so what is opened later stays open. The search of Windows is paused meanwhile, so that the msedgewebview2 it keeps ready is gone as well. After the game a note says how much memory they used.
 - The numbers over a game wait until the game has run for 25 seconds, and leave while it does not respond, so they no longer work on the graphics card while a game sets it up.

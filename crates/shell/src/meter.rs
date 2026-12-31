@@ -249,12 +249,10 @@ mod tests {
     #[test]
     #[ignore = "shows it on the screen for eight seconds"]
     fn on_this_screen() {
-        frames::want(true);
         let few = Numbers { gpu_temp: false, cpu_temp: false, memory: false, ..Default::default() };
         show(util::monitors().first().map(|m| m.id), few, false);
         std::thread::sleep(Duration::from_secs(8));
         show(None, few, false);
-        frames::want(false);
         std::thread::sleep(Duration::from_secs(1));
     }
 }

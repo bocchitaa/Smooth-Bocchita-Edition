@@ -6,6 +6,7 @@ use smooth_core::config::*;
 use smooth_core::date::minutes;
 use smooth_core::i18n::tr;
 use smooth_core::{rect, Rect};
+use smooth_platform::frames::Permission;
 use std::rc::Rc;
 
 pub const W: f32 = 880.0;
@@ -207,7 +208,15 @@ fn rows(l: &mut List, p: Page) {
             if cfg.games.fps {
                 let n = &cfg.games.numbers;
                 l.toggle("FPS", "", n.fps, |c| c.games.numbers.fps ^= true);
-                l.toggle(tr("GPU temperature"), "", n.gpu_temp, |c| c.games.numbers.gpu_temp ^= true);
+                match smooth_platform::frames::permission() {
+                    Permission::Ask if n.fps => l.button("FPS", tr("Windows needs your permission once to count the pictures of a game"), tr("Allow"), Act::AllowTraffic),
+                    Permission::SignIn if n.fps => l.note(tr("Allowed. Sign out of Windows and in again once")),
+                    _ => {}
+                }
+                // Graphics inside the processor are as warm as the processor.
+                if !smooth_platform::sensors::built_in() {
+                    l.toggle(tr("GPU temperature"), "", n.gpu_temp, |c| c.games.numbers.gpu_temp ^= true);
+                }
                 l.toggle(tr("GPU load"), "", n.gpu_load, |c| c.games.numbers.gpu_load ^= true);
                 l.toggle(tr("Graphics memory (MEM)"), "", n.gpu_memory, |c| c.games.numbers.gpu_memory ^= true);
                 l.toggle(tr("CPU temperature"), "", n.cpu_temp, |c| c.games.numbers.cpu_temp ^= true);

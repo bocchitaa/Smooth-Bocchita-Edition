@@ -65,8 +65,6 @@ pub enum Msg {
     Picked(Option<(Color, i32, i32, bool)>),
     Bob(os::bob::Said),
     BobState(os::bob::News),
-    /// Game mode has closed what it could; the memory that was in use.
-    Freed(u64),
     /// Programs without a window, and their memory.
     Background(Vec<(String, u64)>),
 }

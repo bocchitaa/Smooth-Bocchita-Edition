@@ -43,8 +43,8 @@ These always stay open: anything with a window, Windows itself, game shops, voic
 VPN, drivers and fans, recording, cloud copies, downloads, command line programs, Bob, and whatever plays a
 sound or uses the microphone. Programs are asked to close and may refuse. Only Edge, Widgets and a few
 helpers, which do not listen, are ended.
-It happens only once, when the game starts: what you open later stays open. After the game they come back,
-and a note says how much memory they had used. Some parts of Windows stay closed until Windows needs them.
+It happens only once, when the game starts: what you open later stays open. After the game they come back.
+Some parts of Windows stay closed until Windows needs them.
 While a chat program is closed, no messages reach you there.
 The search of Windows itself pauses too, and the msedgewebview2 it keeps ready closes. It wakes up after the game;
 the search of Smooth works all the time.
@@ -54,12 +54,14 @@ Settings > General > Game mode > Always stays open: shows what would close now, 
 NUMBERS OVER GAMES
 ------------------
 While a game is full screen, these are shown bottom left, each row in its own colour:
-  FPS   frames per second that reach your main screen, so never above its refresh rate
-  GPU   temperature and load of the graphics card
+  FPS   frames per second the game itself makes. A live wallpaper or an overlay does not count.
+  GPU   temperature and load of the graphics card. No temperature for graphics inside the processor:
+        they are the same chip as the CPU.
   MEM   memory the graphics card uses. Graphics inside the processor also borrow from the PC's memory.
-  CPU   temperature and load of the processor
+  CPU   temperature and load of the processor, the load as in Task Manager
   RAM   memory of the PC in use
-A number your PC does not tell is left out. No driver is installed for them. The temperature of the
+A number your PC does not tell is left out. FPS need your permission once on most PCs (a button next to
+the switch), and are not known for games that use OpenGL and some that use Vulkan. No driver is installed for them. The temperature of the
 processor is only known with AMD graphics inside the processor, through the graphics driver of AMD.
 They come up once the game has run for about 25 seconds, and leave while it does not respond.
 They cannot be seen over "exclusive" full screen: choose "borderless" or "windowed full screen" in the game.

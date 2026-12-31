@@ -4,9 +4,12 @@
 use crate::stats;
 use std::collections::HashMap;
 use std::ffi::c_void;
+use std::sync::OnceLock;
 use windows::core::*;
 use windows::Wdk::Graphics::Direct3D::*;
 use windows::Win32::Foundation::*;
+use windows::Win32::Graphics::Direct3D::D3D_DRIVER_TYPE_UNKNOWN;
+use windows::Win32::Graphics::Direct3D11::*;
 use windows::Win32::Graphics::Dxgi::*;
 use windows::Win32::System::Com::CoTaskMemAlloc;
 use windows::Win32::System::LibraryLoader::*;
@@ -14,7 +17,7 @@ use windows::Win32::System::Performance::*;
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Reading {
-    /// Degrees Celsius.
+    /// Degrees Celsius. Not for graphics inside the processor: that is the same piece as the processor.
     pub gpu_temp: Option<u32>,
     /// Percent.
     pub gpu_load: Option<u32>,
@@ -44,7 +47,7 @@ impl Sensors {
         let (idle_since, since) = (idle.saturating_sub(self.cpu.0), total.saturating_sub(self.cpu.1));
         self.cpu = (idle, total);
         let mut r = Reading {
-            gpu_temp: self.card.and_then(card_temperature),
+            gpu_temp: self.card.filter(|_| !built_in()).and_then(card_temperature),
             cpu_temp: self.amd.as_ref().and_then(Amd::processor_temperature),
             cpu_load: (since > 0).then(|| 100 - (idle_since * 100 / since).min(100) as u32),
             memory: stats::memory_used(),
@@ -54,6 +57,10 @@ impl Sensors {
             if unsafe { PdhCollectQueryData(c.query) } == 0 {
                 // The counters name the card like this.
                 let card = format!("luid_0x{:08x}_0x{:08x}", card.HighPart, card.LowPart);
+                // More than time: a processor above its usual speed does more in it. Task Manager counts like this.
+                if let Some(work) = value(c.work) {
+                    r.cpu_load = Some(work.round().min(100.0) as u32);
+                }
                 r.gpu_load = values(c.load).map(|v| busiest_part(&v, &card));
                 let sum = |counter| values(counter).map(|v| v.iter().filter(|(name, _)| name.contains(&card)).map(|(_, n)| *n as u64).sum::<u64>());
                 // A card inside the processor has little memory of its own and borrows the rest.
@@ -65,12 +72,23 @@ impl Sensors {
 }
 
 /// The card games run on, if there are several.
+fn fastest() -> Result<IDXGIAdapter1> {
+    unsafe { CreateDXGIFactory1::<IDXGIFactory6>()?.EnumAdapterByGpuPreference(0, DXGI_GPU_PREFERENCE_HIGH_PERFORMANCE) }
+}
 fn fastest_card() -> Result<LUID> {
-    unsafe {
-        let factory: IDXGIFactory6 = CreateDXGIFactory1()?;
-        let card: IDXGIAdapter1 = factory.EnumAdapterByGpuPreference(0, DXGI_GPU_PREFERENCE_HIGH_PERFORMANCE)?;
-        Ok(card.GetDesc1()?.AdapterLuid)
-    }
+    Ok(unsafe { fastest()?.GetDesc1() }?.AdapterLuid)
+}
+/// Whether games run on graphics inside the processor. They share the memory of the PC. Asked once.
+pub fn built_in() -> bool {
+    static KNOWN: OnceLock<bool> = OnceLock::new();
+    let ask = || unsafe {
+        let mut device: Option<ID3D11Device> = None;
+        D3D11CreateDevice(&fastest()?, D3D_DRIVER_TYPE_UNKNOWN, Default::default(), Default::default(), None, D3D11_SDK_VERSION, Some(&mut device), None, None)?;
+        let mut told = D3D11_FEATURE_DATA_D3D11_OPTIONS2::default();
+        device.ok_or_else(|| Error::from(DXGI_ERROR_NOT_FOUND))?.CheckFeatureSupport(D3D11_FEATURE_D3D11_OPTIONS2, &mut told as *mut _ as _, size_of_val(&told) as u32)?;
+        Result::Ok(told.UnifiedMemoryArchitecture.as_bool())
+    };
+    *KNOWN.get_or_init(|| ask().unwrap_or(false))
 }
 
 /// What Task Manager shows too. Windows counts in tenths of a degree, and says 0 if the driver does not know.
@@ -94,6 +112,7 @@ fn card_temperature(card: LUID) -> Option<u32> {
 /// The performance counters of Windows.
 struct Counters {
     query: PDH_HQUERY,
+    work: PDH_HCOUNTER,
     load: PDH_HCOUNTER,
     own_memory: PDH_HCOUNTER,
     borrowed_memory: PDH_HCOUNTER,
@@ -112,6 +131,7 @@ impl Counters {
             };
             let c = Counters {
                 query,
+                work: add(w!(r"\Processor Information(_Total)\% Processor Utility")),
                 load: add(w!(r"\GPU Engine(*)\Utilization Percentage")),
                 own_memory: add(w!(r"\GPU Adapter Memory(*)\Dedicated Usage")),
                 borrowed_memory: add(w!(r"\GPU Adapter Memory(*)\Shared Usage")),
@@ -126,6 +146,12 @@ impl Drop for Counters {
     fn drop(&mut self) {
         unsafe { PdhCloseQuery(self.query) };
     }
+}
+/// A counter without parts.
+fn value(counter: PDH_HCOUNTER) -> Option<f64> {
+    let mut v = PDH_FMT_COUNTERVALUE::default();
+    let told = unsafe { PdhGetFormattedCounterValue(counter, PDH_FMT_DOUBLE, None, &mut v) } == 0 && v.CStatus == 0;
+    told.then_some(unsafe { v.Anonymous.doubleValue })
 }
 /// Every part a counter has a number for, with its name in small letters.
 fn values(counter: PDH_HCOUNTER) -> Option<Vec<(String, f64)>> {

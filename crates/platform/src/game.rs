@@ -272,9 +272,8 @@ fn note() -> PathBuf {
 }
 
 /// Close what only waits in the background, except the programs of `keep` (file names) and those with a window (`open`:
-/// whole paths). Takes a moment. It happens once for a game, so whatever is opened later stays. Returns how much memory
-/// they used.
-pub fn stop(keep: &[String], open: &[String]) -> u64 {
+/// whole paths). Takes a moment. It happens once for a game, so whatever is opened later stays.
+pub fn stop(keep: &[String], open: &[String]) {
     let _one = BUSY.lock();
     let mut closed: Vec<(String, String)> = store::load(&note());
     let all = processes();
@@ -293,10 +292,8 @@ pub fn stop(keep: &[String], open: &[String]) -> u64 {
         closed.push((s.path.clone(), s.pid.to_string()));
     }
     let _ = store::save(&note(), &closed);
-    let mut freed = 0;
     if let Some(s) = search {
         if pause(s.pid, true) {
-            freed = s.pages.iter().map(|p| memory(*p)).sum();
             for p in &s.pages {
                 crate::wins::end(*p);
             }
@@ -305,18 +302,16 @@ pub fn stop(keep: &[String], open: &[String]) -> u64 {
         }
     }
     // All at once: one that thinks about it must not hold up the others.
-    let results: Vec<(String, u64)> = std::thread::scope(|s| {
+    let results: Vec<(String, bool)> = std::thread::scope(|s| {
         let each: Vec<_> = list.iter().map(|i| s.spawn(move || (i.path.clone(), close(i, updater(i))))).collect();
         each.into_iter().filter_map(|t| t.join().ok()).collect()
     });
     // Whoever refused is still there and need not be started again.
-    closed.retain(|c| !results.iter().any(|r| r.0 == c.0 && r.1 == 0));
+    closed.retain(|c| !results.iter().any(|r| r.0 == c.0 && !r.1));
     let _ = store::save(&note(), &closed);
-    freed + results.iter().map(|r| r.1).sum::<u64>()
 }
-/// Returns the memory it used, or 0 if it is still there.
-fn close(i: &Idle, updater: bool) -> u64 {
-    let used: u64 = i.all.iter().map(|p| memory(*p)).sum();
+/// Whether it is gone.
+fn close(i: &Idle, updater: bool) -> bool {
     if updater || FORCE.contains(&i.path.rsplit('\\').next().unwrap_or("")) {
         i.first.iter().for_each(|p| warn(*p));
         std::thread::sleep(Duration::from_millis(700));
@@ -330,11 +325,7 @@ fn close(i: &Idle, updater: bool) -> u64 {
     while running(&i.path) && Instant::now() < until {
         std::thread::sleep(Duration::from_millis(100));
     }
-    if running(&i.path) {
-        0
-    } else {
-        used.max(1)
-    }
+    !running(&i.path)
 }
 
 fn running(path: &str) -> bool {

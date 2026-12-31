@@ -1,7 +1,7 @@
 <h1 align="center">Smooth Bocchita Edition</h1>
 <p align="center">A floating glass bar that takes the place of the Windows taskbar</p>
 
-<p align="center"><b><a href="https://github.com/bocchitaa/Smooth-Bocchita-Edition/releases/download/bocchita-v1/Smooth.Bocchita.Edition.Setup.exe">Download the setup</a></b> · <a href="https://github.com/bocchitaa/Smooth-Bocchita-Edition/releases/tag/bocchita-v1">Release</a> · <a href="https://github.com/bocchitaa/Smooth-Bocchita-Edition/releases/download/bocchita-v1/Smooth.demo.mp4">Watch the video</a> · <a href="CHANGES-BOCCHITA.md">What changed</a></p>
+<p align="center"><b><a href="https://github.com/bocchitaa/Smooth-Bocchita-Edition/releases/download/bocchita-v1.1/Smooth.Bocchita.Edition.Setup.exe">Download the setup</a></b> · <a href="https://github.com/bocchitaa/Smooth-Bocchita-Edition/releases/tag/bocchita-v1.1">Release</a> · <a href="https://github.com/bocchitaa/Smooth-Bocchita-Edition/releases/download/bocchita-v1/Smooth.demo.mp4">Watch the video</a> · <a href="CHANGES-BOCCHITA.md">What changed</a></p>
 
 https://github.com/user-attachments/assets/07a27993-7c2f-4e13-b523-85a0049a5e70
 
@@ -27,7 +27,7 @@ Each of these is explained below.
 ![The settings open over a game, with the numbers in the corner](docs/images/bocchita-game-mode.jpg)
 
 Click the game pad on the bar before you play. When a full-screen game starts, every program that only waits in the background closes. After the
-game they come back, and a small note says how much memory was free for the game.
+game they come back.
 
 | | |
 |---|---|
@@ -40,6 +40,8 @@ game they come back, and a small note says how much memory was free for the game
 - `msedgewebview2`, which the search of Windows keeps ready, is gone too. For that, the search of Windows is paused until the game ends. The search of Smooth keeps working.
 - While a chat program is closed, its messages do not reach you.
 - If Smooth is cut off in the middle of a game, its next start brings everything back.
+- What it gives is memory and quiet. How many more FPS that brings has not been measured, so nothing is promised.
+- It stays on until you click it off.
 - The button can be a game pad, a memory stick or an arcade box.
 
 ## Numbers over your game
@@ -50,17 +52,21 @@ Game mode and the numbers are two separate things. Use one, both or neither.
 
 | | |
 |---|---|
-| FPS | frames per second that reach your main screen, so never above its refresh rate |
-| GPU | temperature and load of the graphics card |
+| FPS | the frames the game itself makes. A live wallpaper, an overlay or a video does not count |
+| GPU | temperature and load of the graphics card. No temperature for graphics inside the processor, because they are the same chip |
 | MEM | memory the graphics card uses |
-| CPU | temperature and load of the processor |
+| CPU | temperature and load of the processor, the load as in Task Manager |
 | RAM | memory of the PC in use |
 
 - Every number has its own switch under *Settings → General → Numbers over games*.
+- **FPS need your permission once** on most PCs: click *Allow* below the FPS switch, then sign out of Windows and in again. It adds your account to the Windows group "Performance Log Users", which may read the log where Windows notes each frame.
 - Nothing is put into the game. The numbers are a small window on top of it, and clicks go through them.
-- They come up when the game has run for about 25 seconds, and at once when you switch back to it.
+- They come up when the game has run for about 30 seconds, and at once when you switch back to it.
 - They cannot be seen over "exclusive" full screen. Choose *borderless* in the game.
 - What your PC does not tell is left out. The processor's temperature is only known with AMD graphics inside the processor.
+
+> **The first version (before 31 December 2026) showed a wrong FPS number.** It counted every change of the whole screen, so with a live wallpaper a game at
+> 45 could show 60. This is fixed in v1.1. If you have the first version, run the new setup over it: your settings stay.
 
 ## Wallpapers and screenshots in one button
 
@@ -106,7 +112,7 @@ Each of these can be handed back to Windows in the settings.
 
 ## Getting it
 
-1. Download **Smooth Bocchita Edition Setup.exe** from the [release](https://github.com/bocchitaa/Smooth-Bocchita-Edition/releases/tag/bocchita-v1) and open it.
+1. Download **Smooth Bocchita Edition Setup.exe** from the [release](https://github.com/bocchitaa/Smooth-Bocchita-Edition/releases/tag/bocchita-v1.1) and open it.
 2. Windows may say "Windows protected your PC", because the file is not signed: **More info**, then **Run anyway**.
 3. Your taskbar gives way to the bar. That is all.
 
@@ -138,6 +144,9 @@ Without him nothing is missing, and Smooth shows nothing of him.
 ## Known limits
 
 - A game in exclusive full screen covers the numbers.
+- Games that use OpenGL, and some that use Vulkan, show no FPS. There is no guess instead.
+- The FPS number follows a change after one to two seconds.
+- The FPS were checked with a test game locked at 30, 37, 45 and 60, on one PC with AMD graphics. NVIDIA and Intel graphics have not been tried.
 - While a program that runs as administrator is in front, the Windows key and Alt+Tab behave as usual there.
 - It is young, so expect rough edges.
 

@@ -189,8 +189,6 @@ pub struct App {
     pub game: bool,
     /// The game that programs were closed for: its process and path.
     playing: Option<(u32, String)>,
-    /// The memory game mode gave back for it.
-    freed: u64,
     /// Since when the game answers without a break, and whether the numbers may show over it.
     calm: Option<Instant>,
     settled: bool,
@@ -296,7 +294,6 @@ impl App {
             revealed: None,
             game: false,
             playing: None,
-            freed: 0,
             calm: None,
             settled: false,
             known_game: None,
@@ -493,7 +490,9 @@ impl App {
         let over = (self.game && self.settled && self.st.cfg.games.fps && !self.run.trial && !self.run.hands_off).then(|| self.covered.first().copied()).flatten();
         let numbers = self.st.cfg.games.numbers;
         crate::meter::show(over, numbers, self.known_game.is_some());
-        os::frames::want(over.is_some() && numbers.fps);
+        // Also while the game is left for a moment, so that the number is there when it comes back.
+        let count = self.st.cfg.games.fps && numbers.fps && !self.run.trial && !self.run.hands_off;
+        os::frames::want(self.known_game.as_ref().filter(|_| count).map(|g| g.0));
         let measured = |i: &Island| matches!(i, Island::Memory | Island::Cpu | Island::Disk | Island::Network);
         let stats = widget.is_some_and(|i| measured(&i)) || bar && self.st.cfg.bar.order.iter().any(measured);
         if stats && !self.waiting(Tick::Stats) {
@@ -955,7 +954,6 @@ impl App {
                 st.bob = s;
                 self.dirty |= topic::BOB;
             }
-            Msg::Freed(n) => self.freed = n,
             Msg::Background(v) => {
                 self.st.background = Some(v);
                 self.dirty |= topic::VIEW;
@@ -1415,18 +1413,12 @@ impl App {
             if !on || !os::game::runs(*pid, path) {
                 self.playing = None;
                 util::thread("game mode", os::game::reopen);
-                let freed = std::mem::take(&mut self.freed);
-                if freed >> 20 > 0 {
-                    self.say(tr("Game mode"), &tr("{} of memory were free for the game").replace("{}", &crate::ui::bytes(freed)));
-                }
             }
         } else if on && gaming && !self.run.trial {
             let Some(w) = self.st.wins.iter().find(|w| w.hwnd == front) else { return };
             self.playing = Some((w.pid, w.exe.clone()));
             let (keep, open) = (self.st.cfg.games.keep.clone(), self.open_programs());
-            let link = self.link.clone();
-            self.freed = 0;
-            util::thread("game mode", move || link.send(Msg::Freed(os::game::stop(&keep, &open))));
+            util::thread("game mode", move || os::game::stop(&keep, &open));
         }
     }
     /// A game that is still starting sets up the screen and the graphics card for itself. The numbers want both too, so
@@ -2076,7 +2068,7 @@ impl App {
         audio::stop_listening();
         keys::stop();
         crate::meter::show(None, self.st.cfg.games.numbers, false);
-        os::frames::want(false);
+        os::frames::want(None);
         tray::stop();
         self.screens.clear();
         if !self.run.trial {
